@@ -1,0 +1,26 @@
+{
+  "name": "shuleen-welfare-foundation",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Shuleen Welfare Foundation – full-stack website (React + Express + MongoDB)",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c green,yellow \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend",
+    "start": "npm start -w backend",
+    "seed": "npm run seed -w backend",
+    "create-admin": "npm run create-admin -w backend",
+    "test": "npm test -w backend",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "puppeteer-core": "^25.19.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

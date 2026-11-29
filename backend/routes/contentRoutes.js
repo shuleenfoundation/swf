@@ -1,0 +1,28 @@
+import { Router } from 'express';
+import { validate } from '../middleware/validate.js';
+import { requireAuth, requireRole, optionalAuth } from '../middleware/auth.js';
+import { CONTENT_ROLES } from '../config/constants.js';
+import { serviceSchema, serviceUpdateSchema, faqSchema, faqUpdateSchema } from '../validators/adminValidators.js';
+import * as services from '../controllers/serviceController.js';
+import * as faqs from '../controllers/faqController.js';
+import * as content from '../controllers/contentController.js';
+
+const editors = [requireAuth, requireRole(CONTENT_ROLES)];
+
+export const serviceRoutes = Router()
+  .get('/', optionalAuth, services.listServices)
+  .get('/:id', optionalAuth, services.getService)
+  .post('/', editors, validate(serviceSchema), services.createService)
+  .patch('/:id', editors, validate(serviceUpdateSchema), services.updateService)
+  .delete('/:id', editors, services.deleteService);
+
+export const faqRoutes = Router()
+  .get('/', optionalAuth, faqs.listFaqs)
+  .post('/', editors, validate(faqSchema), faqs.createFaq)
+  .patch('/:id', editors, validate(faqUpdateSchema), faqs.updateFaq)
+  .delete('/:id', editors, faqs.deleteFaq);
+
+export const contentRoutes = Router()
+  .get('/', content.getAllContent)
+  .get('/:key', content.getContent)
+  .put('/:key', editors, content.updateContent);
