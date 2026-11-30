@@ -81,14 +81,40 @@ export const BANK_ACCOUNT_TYPES = ['Savings', 'Current'];
 export const DONATION_SETTINGS_ROLES = ['superadmin'];
 
 // ---- Website images (photos are hosted on Google Drive; only URLs + metadata are stored) ----
-// Each slot is an existing photo position on the public site (see frontend PhotoFrame usages).
-export const IMAGE_SLOTS = [
-  { key: 'hero', page: 'Home', section: 'Hero', ratio: '4 / 5' },
-  { key: 'community', page: 'Home', section: 'About the Foundation', ratio: '4 / 3' },
-  { key: 'about', page: 'About Us', section: 'Introduction', ratio: '4 / 3' },
-  { key: 'healthcare', page: 'Healthcare Programmes', section: 'Our Healthcare Approach', ratio: '16 / 10' },
-  { key: 'agecare', page: 'Agecare, Livelihoods and Community Resilience', section: 'Elder Self-Help Groups', ratio: '16 / 9' },
-  { key: 'awareness', page: 'Awareness, Advocacy and Research', section: 'Our Goal', ratio: '16 / 10' },
-  { key: 'volunteer', page: 'Get Involved', section: 'Become a Volunteer', ratio: '4 / 3' },
+export const IMAGE_PAGES = [
+  { key: 'home', label: 'Home' },
+  { key: 'about', label: 'About Us' },
+  { key: 'healthcare', label: 'Healthcare Programmes' },
+  { key: 'agecare', label: 'Agecare & Livelihoods' },
+  { key: 'awareness', label: 'Awareness & Advocacy' },
+  { key: 'get-involved', label: 'Get Involved' },
+  { key: 'contact', label: 'Contact Us' },
+  { key: 'service', label: 'Service detail pages' }, // sections = service slugs (from the Services CMS)
 ];
-export const IMAGE_SLOT_KEYS = IMAGE_SLOTS.map((s) => s.key);
+export const IMAGE_PAGE_KEYS = IMAGE_PAGES.map((p) => p.key);
+// Photo positions on the public pages. `placeholder: true` positions show a designed panel when no image is
+// published; all other positions are hidden until an image is published for them.
+export const IMAGE_SECTIONS = [
+  { page: 'home', section: 'hero', label: 'Hero', ratio: '4 / 5', placeholder: true },
+  { page: 'home', section: 'community', label: 'About the Foundation', ratio: '4 / 3', placeholder: true },
+  { page: 'about', section: 'intro', label: 'Introduction', ratio: '4 / 3', placeholder: true },
+  { page: 'healthcare', section: 'primary-healthcare', label: 'Primary Healthcare', ratio: '16 / 10' },
+  { page: 'healthcare', section: 'vision-restoration-and-correction', label: 'Vision Restoration and Correction', ratio: '16 / 10' },
+  { page: 'healthcare', section: 'telehealth', label: 'Telehealth', ratio: '16 / 10' },
+  { page: 'healthcare', section: 'palliative-care', label: 'Palliative Care', ratio: '16 / 10' },
+  { page: 'healthcare', section: 'approach', label: 'Our Healthcare Approach', ratio: '16 / 10', placeholder: true },
+  { page: 'agecare', section: 'senior-care', label: 'Senior Care and Residential Support', ratio: '16 / 10' },
+  { page: 'agecare', section: 'active-ageing', label: 'Active Ageing and Community Centres', ratio: '16 / 10' },
+  { page: 'agecare', section: 'livelihoods', label: 'Elder Self-Help Groups', ratio: '16 / 9', placeholder: true },
+  { page: 'agecare', section: 'financial-digital', label: 'Financial and Digital Empowerment', ratio: '16 / 10' },
+  { page: 'agecare', section: 'disaster-management', label: 'Disaster Management and Emergency Response', ratio: '16 / 9' },
+  { page: 'awareness', section: 'workshops', label: 'Awareness and Training Workshops', ratio: '16 / 10' },
+  { page: 'awareness', section: 'intergenerational', label: 'Intergenerational Engagement', ratio: '16 / 10' },
+  { page: 'awareness', section: 'rights', label: "Senior Citizens' Rights and Policy Awareness", ratio: '16 / 10' },
+  { page: 'awareness', section: 'research', label: 'Research and Knowledge Development', ratio: '16 / 10' },
+  { page: 'awareness', section: 'goal', label: 'Our Goal', ratio: '16 / 10', placeholder: true },
+  { page: 'get-involved', section: 'volunteer', label: 'Become a Volunteer', ratio: '4 / 3', placeholder: true },
+  { page: 'get-involved', section: 'donate', label: 'Support Our Cause (donations)', ratio: '16 / 10' },
+  { page: 'contact', section: 'connect', label: 'Connect With Us', ratio: '16 / 9' },
+];
+export const SERVICE_IMAGE_RATIO = '16 / 10';

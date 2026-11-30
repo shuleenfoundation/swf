@@ -2,30 +2,33 @@ import { useState } from 'react';
 import Icon from './Icon.jsx';
 import { useSiteImages } from '../../context/SiteImagesContext.jsx';
 
-// A slot is filled, in order of preference, by:
-//   1. the image published for it in the CMS (Admin → Images; URLs point at Google Drive),
-//   2. a bundled file in src/assets/images named after the slot, e.g. hero.jpg,
+// A photo position is identified by `page` + `section` (see IMAGE_SECTIONS in backend/config/constants.js).
+// It is filled, in order of preference, by:
+//   1. the image published for it in the CMS (Admin → Website Images; URLs point at Google Drive),
+//   2. a bundled file in src/assets/images named after the position's legacy name, e.g. hero.jpg,
 //   3. otherwise – or if the image fails to load – a designed placeholder panel.
+// `optional` positions render nothing at all unless a CMS image is published and loads.
 const files = import.meta.glob('../../assets/images/*.{jpg,jpeg,png,webp,avif}', { eager: true, import: 'default' });
-const bySlot = {};
-for (const [path, url] of Object.entries(files)) {
-  const name = path.split('/').pop().replace(/\.[^.]+$/, '');
-  bySlot[name] = url;
-}
+const bundled = {};
+for (const [path, url] of Object.entries(files)) bundled[path.split('/').pop().replace(/\.[^.]+$/, '')] = url;
+const LEGACY_NAME = {
+  'home/hero': 'hero', 'home/community': 'community', 'about/intro': 'about', 'healthcare/approach': 'healthcare',
+  'agecare/livelihoods': 'agecare', 'awareness/goal': 'awareness', 'get-involved/volunteer': 'volunteer',
+};
 
-export const hasPhoto = (slot) => Boolean(bySlot[slot]);
-
-export default function PhotoFrame({ slot, alt, icon = 'heart-handshake', caption, tone = 'green', ratio, priority = false, className = '' }) {
-  const cms = useSiteImages().bySlot[slot];
-  const src = cms?.url || bySlot[slot];
+export default function PhotoFrame({ page, section, optional = false, alt, icon = 'heart-handshake', caption, tone = 'green', ratio, priority = false, className = '' }) {
+  const key = `${page}/${section}`;
+  const cms = useSiteImages().bySlot[key];
+  const src = cms?.url || (optional ? undefined : bundled[LEGACY_NAME[key]]);
   const [failed, setFailed] = useState(null);
   const style = ratio ? { '--ratio': ratio } : undefined;
+
   if (src && failed !== src) {
     return (
-      <figure className={`photo ${className}`} style={style}>
+      <figure className={`photo ${className}`} style={style} data-image-key={key}>
         <img
           src={src}
-          alt={cms?.alt || alt}
+          alt={cms?.alt || alt || ''}
           style={cms?.position ? { objectPosition: cms.position } : undefined}
           loading={priority ? 'eager' : 'lazy'}
           decoding="async"
@@ -36,8 +39,9 @@ export default function PhotoFrame({ slot, alt, icon = 'heart-handshake', captio
       </figure>
     );
   }
+  if (optional) return null;
   return (
-    <div className={`photo photo--art tone-${tone} ${className}`} style={style} role="img" aria-label={alt}>
+    <div className={`photo photo--art tone-${tone} ${className}`} style={style} role="img" aria-label={alt} data-image-key={key}>
       <svg className="photo-art__rings" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <g fill="none" stroke="currentColor" strokeWidth="1">
           <circle cx="200" cy="200" r="70" />

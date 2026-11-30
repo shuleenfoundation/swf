@@ -8,6 +8,7 @@ import ContactValue, { telHref, mailHref } from '../components/ui/ContactValue.j
 import { SOCIALS } from '../components/ui/SocialIcons.jsx';
 import { Loading, ErrorState, EmptyState } from '../components/ui/States.jsx';
 import EnquiryForm from '../components/forms/EnquiryForm.jsx';
+import PhotoFrame from '../components/ui/PhotoFrame.jsx';
 import { useSiteContent } from '../context/SiteContentContext.jsx';
 import { useFetch } from '../hooks/useFetch.js';
 import { contactPage } from '../content/pages.js';
@@ -63,6 +64,7 @@ export default function Contact() {
                   </li>
                 ))}
               </ul>
+              <PhotoFrame page="contact" section="connect" optional ratio="16 / 9" className="photo--spaced" />
             </div>
           </div>
 

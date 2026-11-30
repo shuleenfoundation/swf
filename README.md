@@ -82,7 +82,7 @@ The header has a sticky main nav, an Our Services dropdown (mouse- and keyboard-
 | Donations: donor-reported UPI / bank transfer payments. Search (name, email, mobile, UTR, reference ID), filter by status, payment method and date, CSV export, Verify / Reject with confirmation and optional note, internal notes, status history. Records cannot be deleted | superadmin, admin |
 | Donation Settings: UPI ID, payee name, optional UPI description, bank account details, enable/disable each method, QR preview | superadmin |
 | Services: add, edit, publish/hide, delete | all roles |
-| Images: add a Google Drive link / file ID (or https image URL), assign it to a page section, set alt text and crop focal point, publish/hide, delete. Live preview; duplicates and a second published image in one section are rejected. Only the URL is stored | all roles |
+| Website Images: add a Google Drive link (file ID extracted automatically), preview, choose page and section, alt text, description, crop focal point and display order, publish/hide, edit. Save is allowed only when the image loads; duplicates and a second published image in one section are rejected. Only the URL is stored | all roles (delete: superadmin, admin) |
 | FAQs: add, edit, publish/hide, delete | all roles |
 | Site Content & Contact: contact details, map, social links, home hero, vision/mission, footer | all roles |
 | Administrators: create, change role, activate/deactivate, delete | superadmin |
@@ -192,7 +192,7 @@ All responses use the shape `{ success, data, message?, meta? }` or `{ success: 
 | GET | `/api/services` | Published services (`?category=healthcare`) |
 | GET | `/api/services/:idOrSlug` | Single service |
 | GET | `/api/faqs` | Published FAQs |
-| GET | `/api/images` | Published website photos assigned to a page section (URL, alt, slot, focal point) |
+| GET | `/api/images` | Published website photos placed on a page (URL, alt, page, section, focal point) |
 | GET | `/api/content`, `/api/content/:key` | Site content blocks (`contact`, `social`, `home`, `about`, `footer`) |
 
 ### Authentication
@@ -222,7 +222,7 @@ All responses use the shape `{ success, data, message?, meta? }` or `{ success: 
 | GET | `/api/admin/meta` (enumerations for admin forms) |
 | POST, PATCH, DELETE | `/api/services`, `/api/services/:id` |
 | POST, PATCH, DELETE | `/api/faqs`, `/api/faqs/:id` |
-| POST, PATCH, DELETE | `/api/images`, `/api/images/:id` (Drive share links are normalised to `https://drive.google.com/thumbnail?id=<FILE_ID>&sz=w1600`) |
+| POST, PATCH | `/api/images`, `/api/images/:id`: Google Drive links or file IDs only, normalised to `https://drive.google.com/thumbnail?id=<FILE_ID>&sz=w1600`; the server verifies the file is publicly viewable (422 otherwise). DELETE: superadmin and admin only |
 | PUT | `/api/content/:key` |
 | GET | `/api/services?includeInactive=true`, `/api/faqs?includeInactive=true`, `/api/images?includeInactive=true` |
 
@@ -243,7 +243,7 @@ All responses use the shape `{ success, data, message?, meta? }` or `{ success: 
 | **DonationSettings** | single document: upiEnabled, upiId, payeeName, transactionNote, bankTransferEnabled, accountHolderName, bankName, accountNumber, ifscCode, branchName, accountType, showUpiOnBankTransfer, updatedBy | No secrets, only what donors need to see |
 | **Service** | slug (unique), category, title, summary, activities[], icon, order, isActive | Seeded with the 19 document services (Mental Health is seeded unpublished, `isActive: false`) |
 | **FAQ** | question, answer, order, isActive | Seeded with the 5 document FAQs |
-| **SiteImage** | url (unique, https), driveFileId (unique), title, alt, description, slot (page section or null = library), position (crop focal point), order, isActive, updatedBy | Image **URLs only** – files stay in Google Drive. One published image per slot. Seeded with 13 foundation photos (4 displayed, 9 in the library) |
+| **SiteImage** | url (unique, Drive thumbnail URL), driveFileId (unique), title, alt, description, page, section (both null = library), position (crop focal point), order, isActive, updatedBy | Image **URLs only**: files stay in Google Drive. One published image per page section. Seeded with 19 records: 7 displayed, 6 in the library, and 6 caregiving video frames unpublished pending approval |
 | **WebsiteContent** | key (unique: contact, social, home, about, footer), value, updatedBy | Each key's shape is validated |
 | **Counter** | `_id` (prefix-year), seq | Atomic sequence for human-readable IDs |
 
@@ -257,21 +257,13 @@ Submissions also store a one-way HMAC of the submitter IP and the browser user-a
 
 * **Official text** lives in `backend/data/seedData.js` (editable in the CMS) and `frontend/src/content/pages.js` (programme pages 4–7). Wording follows the document. Initiatives the document calls "proposed" are labelled that way.
 * **Contact details are blank on purpose.** The document only has `[Insert …]` placeholders, so the site shows clearly marked placeholders (e.g. "[Official contact number – to be added]"). Fill them in at **Admin → Site Content & Contact**, including the Google Maps embed URL and social links.
-* **Photographs** come from the foundation's Google Drive folder and are managed at **Admin → Images**. Only the image URL and metadata are stored in MongoDB; the files stay in Drive and must be shared as "Anyone with the link". Drive share links are converted to Drive's thumbnail endpoint (`https://drive.google.com/thumbnail?id=<FILE_ID>&sz=w1600`), which serves the image itself and is derived from the permanent file ID. If an image cannot be loaded (e.g. sharing was turned off), the slot falls back to its designed illustrated panel. The photo review and placement decisions are in `docs/SWF_IMAGE_INVENTORY_AND_QA_REPORT.md`.
+* **Photographs** come from the foundation's Google Drive folder and are managed at **Admin → Website Images**. Only the image URL and metadata are stored in MongoDB; the files stay in Drive and must be shared as "Anyone with the link – Viewer". Paste a Drive share link: the file ID is extracted, the image is previewed, and it can only be saved once it loads. The server also checks that Google serves the file publicly. Links are stored as Drive's thumbnail endpoint (`https://drive.google.com/thumbnail?id=<FILE_ID>&sz=w1600`), which serves the image itself and is derived from the permanent file ID. Photo review and placement decisions are in `docs/SWF_IMAGE_INVENTORY_AND_QA_REPORT.md`.
 
-  Image slots (a CMS image takes precedence over a bundled file of the same name in `frontend/src/assets/images/`; with neither, the designed panel is shown):
+  Each image is placed by **page + section** (`IMAGE_SECTIONS` in `backend/config/constants.js`; service detail pages use the service slug as the section). Each section shows at most one published image.
+  * **Main positions** (Home hero and introduction, About introduction, Healthcare approach, Agecare self-help groups, Awareness goal, Get Involved volunteer) show a designed illustrated panel when no image is published or the image fails to load. A bundled file in `frontend/src/assets/images/` named `hero`, `community`, `about`, `healthcare`, `agecare`, `awareness` or `volunteer` is still used as a fallback before the panel.
+  * **Additional positions** (each Healthcare, Agecare and Awareness programme block, Agecare disaster management, Get Involved donations, Contact Us, and every service detail page) render **nothing** until an image is published, so pages never show empty frames.
 
-  | File name | Where it appears |
-  |-----------|------------------|
-  | `hero` | Home hero (portrait, about 4:5) |
-  | `community` | Home introduction |
-  | `about` | About Us |
-  | `healthcare` | Healthcare approach |
-  | `agecare` | Agecare: self-help groups |
-  | `awareness` | Awareness: Our Goal |
-  | `volunteer` | Get Involved: volunteer form |
-
-  Images are bundled with hashed file names (long-term caching) and load lazily. Resize to about 1600 px wide before adding. Use only photos the Foundation has the rights and the subjects' consent to publish.
+  Use only photos the Foundation has the rights, and the subjects' consent, to publish.
 * **Logo:** `frontend/src/components/ui/Logo.jsx` and `frontend/public/favicon.svg` contain a simple placeholder mark. Replace them with the official logo.
 
 ---
@@ -341,7 +333,7 @@ After deployment, submit `https://your-domain/sitemap.xml` to Google Search Cons
 | Google Maps embed URL | Admin → Site Content & Contact |
 | Facebook, Instagram, LinkedIn, YouTube links | Admin → Site Content → Social media |
 | Official logo | `Logo.jsx`, `favicon.svg` |
-| Photographs for Healthcare, Awareness and Agecare (self-help groups) – the Drive folder has no matching photos (see `docs/SWF_IMAGE_INVENTORY_AND_QA_REPORT.md`) | Admin → Images |
+| Photographs for Healthcare, Awareness and Agecare. The Drive folder has no matching photos; 6 caregiving video frames await approval (see `docs/SWF_IMAGE_INVENTORY_AND_QA_REPORT.md`) | Admin → Website Images |
 | Legal review of the Privacy Policy, Terms & Conditions and Disclaimer (currently drafts, marked as such on each page), plus the governing jurisdiction and "last updated" date | `frontend/src/pages/Legal.jsx` |
 | Foundation UPI ID and registered payee name | Admin → Donation Settings (superadmin). Until then donors see "Payment details will be updated by the foundation" |
 | Bank account details: account holder, bank, account number, IFSC, branch, account type | Admin → Donation Settings |

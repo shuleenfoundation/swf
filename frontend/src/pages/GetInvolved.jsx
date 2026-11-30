@@ -60,7 +60,7 @@ export default function GetInvolved() {
             <h2 id="vol-title">Become a Volunteer</h2>
             <p className="lead">Contribute your time, skills, and compassion to support elderly individuals.</p>
             <p className="muted">Complete the form and our team will contact you about suitable volunteering opportunities.</p>
-            <PhotoFrame slot="volunteer" alt="A volunteer spending time with an elderly woman" icon="heart-handshake" tone="sand" caption="Your time can change a life" ratio="4 / 3" />
+            <PhotoFrame page="get-involved" section="volunteer" alt="A volunteer spending time with an elderly woman" icon="heart-handshake" tone="sand" caption="Your time can change a life" ratio="4 / 3" />
           </div>
           <div className="form-card">
             <h3>Volunteer registration form</h3>
@@ -80,6 +80,8 @@ export default function GetInvolved() {
             <div className="btn-row" style={{ marginTop: '1.25rem' }}>
               <button type="button" className="btn btn--gold" aria-haspopup="dialog" onClick={openDonate}><HandHeart aria-hidden="true" /> Donate Now</button>
             </div>
+
+            <PhotoFrame page="get-involved" section="donate" optional ratio="16 / 10" className="photo--spaced" />
 
             <div className="card card--cream" style={{ marginTop: '2rem' }} id="transparency">
               <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}><ShieldCheck aria-hidden="true" style={{ color: 'var(--gold-600)' }} /> {g.transparency.title}</h3>

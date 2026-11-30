@@ -37,7 +37,7 @@ export default function Home() {
             </ul>
           </div>
           <div className="hero__visual">
-            <PhotoFrame slot="hero" priority alt="A senior citizen receiving care and companionship" icon="hand-heart" caption="Care, respect and a dignified life" />
+            <PhotoFrame page="home" section="hero" priority alt="A senior citizen receiving care and companionship" icon="hand-heart" caption="Care, respect and a dignified life" />
             <div className="hero__badge">
               <span className="icon-badge icon-badge--sm icon-badge--gold"><Compass aria-hidden="true" /></span>
               Holistic elder care across healthcare, agecare, livelihoods and advocacy
@@ -57,7 +57,7 @@ export default function Home() {
             <Link to="/about-us" className="link-arrow">Learn more about us <ArrowRight aria-hidden="true" /></Link>
           </div>
           <div className="reveal">
-            <PhotoFrame slot="community" alt="Senior citizens taking part in a community activity" icon="users" tone="sand" caption="No elder left behind" />
+            <PhotoFrame page="home" section="community" alt="Senior citizens taking part in a community activity" icon="users" tone="sand" caption="No elder left behind" />
           </div>
         </div>
       </section>

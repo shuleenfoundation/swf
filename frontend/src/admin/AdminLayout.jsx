@@ -29,7 +29,7 @@ const NAV = [
     group: 'Website Content',
     items: [
       { to: '/admin/services', label: 'Services', icon: HeartHandshake },
-      { to: '/admin/images', label: 'Images', icon: Image },
+      { to: '/admin/images', label: 'Website Images', icon: Image },
       { to: '/admin/faqs', label: 'FAQs', icon: CircleHelp },
       { to: '/admin/content', label: 'Site Content & Contact', icon: Settings },
     ],

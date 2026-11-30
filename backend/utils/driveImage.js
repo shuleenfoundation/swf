@@ -26,8 +26,19 @@ export function extractDriveFileId(input) {
 /** Stable, embeddable image URL for a Drive file. */
 export const driveImageUrl = (fileId, width = DRIVE_IMAGE_WIDTH) => `https://drive.google.com/thumbnail?id=${fileId}&sz=w${width}`;
 
-/** Normalises user input into { url, driveFileId }. Non-Drive input is returned unchanged (validated as https elsewhere). */
-export function normaliseImageSource(input) {
-  const driveFileId = extractDriveFileId(input);
-  return driveFileId ? { url: driveImageUrl(driveFileId), driveFileId } : { url: String(input || '').trim(), driveFileId: null };
+/**
+ * Checks that Google serves the file as an image to anonymous visitors (i.e. it is shared as
+ * "Anyone with the link"). Only the fixed Drive host is contacted, never an arbitrary URL.
+ * Resolves to { ok, reason }. Network failures are reported, not thrown.
+ */
+export async function checkDriveImage(fileId, { timeoutMs = 8000 } = {}) {
+  try {
+    const res = await fetch(driveImageUrl(fileId, 64), { redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
+    const type = res.headers.get('content-type') || '';
+    await res.body?.cancel?.();
+    if (res.ok && type.startsWith('image/')) return { ok: true };
+    return { ok: false, reason: res.status === 404 ? 'not-found' : 'not-public' };
+  } catch {
+    return { ok: false, reason: 'unreachable' };
+  }
 }

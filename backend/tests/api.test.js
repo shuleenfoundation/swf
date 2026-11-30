@@ -595,84 +595,107 @@ describe('content management', () => {
 
 describe('website images (Google Drive URLs only)', () => {
   const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz_test-01';
+  const ID2 = '1AbCdEfGhIjKlMnOpQrStUvWxYz_test-02';
   let created;
-
   let editorCookie; // the shared editor session is signed out by the change-password test above
+  let adminCookie;
 
   before(async () => {
     await SiteImage.syncIndexes();
     await SiteImage.insertMany(siteImages);
     await Admin.create({ name: 'Image Editor', email: 'images@test.local', password: PASSWORD, role: 'editor' });
+    await Admin.create({ name: 'Image Admin', email: 'images-admin@test.local', password: PASSWORD, role: 'admin' });
     editorCookie = await login('images@test.local');
+    adminCookie = await login('images-admin@test.local');
   });
 
-  test('seed data stores only Drive thumbnail URLs, one published image per slot', () => {
+  test('seed data stores only Drive thumbnail URLs; placements are valid and unique', async () => {
+    const { IMAGE_SECTIONS } = await import('../config/constants.js');
     for (const img of siteImages) {
-      assert.match(img.url, /^https:\/\/drive\.google\.com\/thumbnail\?id=[A-Za-z0-9_-]{20,}&sz=w1600$/);
-      assert.ok(img.url.includes(img.driveFileId));
+      assert.equal(img.url, `https://drive.google.com/thumbnail?id=${img.driveFileId}&sz=w1600`);
+      if (img.page && img.page !== 'service') assert.ok(IMAGE_SECTIONS.some((s) => s.page === img.page && s.section === img.section), `${img.page}/${img.section}`);
+      if (img.page === 'service') assert.ok(services.some((s) => s.slug === img.section && s.isActive), img.section);
     }
-    const slots = siteImages.filter((i) => i.slot && i.isActive).map((i) => i.slot);
-    assert.equal(new Set(slots).size, slots.length);
+    const placed = siteImages.filter((i) => i.section && i.isActive).map((i) => `${i.page}/${i.section}`);
+    assert.equal(new Set(placed).size, placed.length);
+    assert.equal(new Set(siteImages.map((i) => i.driveFileId)).size, siteImages.length);
+    const stored = await SiteImage.findOne().lean();
+    assert.equal(Object.keys(stored).some((k) => /data|base64|binary|buffer/i.test(k)), false);
   });
 
-  test('public list returns only published images assigned to a slot, without admin fields', async () => {
+  test('public list returns only published, placed images without admin fields', async () => {
     const res = await request(app).get('/api/images');
     assert.equal(res.status, 200);
-    assert.equal(res.body.data.length, 4);
-    assert.ok(res.body.data.every((i) => i.slot && i.url && i.alt && i.updatedBy === undefined && i.isActive === undefined));
-    assert.ok(Array.isArray(res.body.meta.slots));
+    const expected = siteImages.filter((i) => i.isActive && i.section).length;
+    assert.equal(res.body.data.length, expected);
+    assert.ok(res.body.data.every((i) => i.page && i.section && i.url && i.alt && i.updatedBy === undefined && i.isActive === undefined && i.driveFileId === undefined));
+    assert.ok(Array.isArray(res.body.meta.sections) && Array.isArray(res.body.meta.pages));
   });
 
   test('anonymous users cannot add images', async () => {
     assert.equal((await request(app).post('/api/images').send({ url: ID, title: 'x', alt: 'xxxxx' })).status, 401);
   });
 
-  test('a Drive share link is normalised to an embeddable URL', async () => {
+  test('a Drive share link is normalised; file ID extracted; only URL + metadata stored', async () => {
     const res = await request(app).post('/api/images').set('Cookie', editorCookie)
-      .send({ url: `https://drive.google.com/file/d/${ID}/view?usp=sharing`, title: 'Test image', alt: 'A test photograph' });
+      .send({ url: `https://drive.google.com/file/d/${ID}/view?usp=sharing`, title: 'Test image', alt: 'A test photograph', page: 'healthcare', section: 'telehealth', isActive: false });
     assert.equal(res.status, 201, JSON.stringify(res.body));
     assert.equal(res.body.data.url, `https://drive.google.com/thumbnail?id=${ID}&sz=w1600`);
     assert.equal(res.body.data.driveFileId, ID);
-    assert.equal(res.body.data.slot, null);
     created = res.body.data;
     const stored = await SiteImage.findById(created._id).lean();
-    assert.equal(stored.url, created.url);
-    assert.equal(Object.keys(stored).some((k) => /data|base64|binary/i.test(k)), false);
+    assert.deepEqual(Object.keys(stored).sort(), ['__v', '_id', 'alt', 'createdAt', 'description', 'driveFileId', 'isActive', 'order', 'page', 'position', 'section', 'title', 'updatedAt', 'updatedBy', 'url'].sort());
   });
 
-  test('duplicate images are rejected', async () => {
-    const again = await request(app).post('/api/images').set('Cookie', editorCookie).send({ url: ID, title: 'Again', alt: 'Same file again' });
-    assert.equal(again.status, 409);
+  test('other Drive link formats resolve to the same file (duplicate rejected)', async () => {
+    for (const url of [ID, `https://drive.google.com/open?id=${ID}`, `https://drive.google.com/uc?export=view&id=${ID}`, `https://lh3.googleusercontent.com/d/${ID}=w800`]) {
+      const res = await request(app).post('/api/images').set('Cookie', editorCookie).send({ url, title: 'Again', alt: 'Same file again' });
+      assert.equal(res.status, 409, url);
+    }
     assert.equal(await SiteImage.countDocuments({ driveFileId: ID }), 1);
   });
 
-  test('invalid and non-https URLs are rejected', async () => {
-    for (const url of ['http://example.com/a.jpg', 'javascript:alert(1)', 'not a url', '']) {
+  test('non-Drive, insecure and malformed sources are rejected', async () => {
+    for (const url of ['https://example.com/a.jpg', 'http://drive.google.com/file/d/short/view', 'javascript:alert(1)', 'not a url', '']) {
       const res = await request(app).post('/api/images').set('Cookie', editorCookie).send({ url, title: 'Bad', alt: 'Bad image url' });
       assert.equal(res.status, 400, url);
     }
   });
 
-  test('a section can only have one published image', async () => {
-    const res = await request(app).patch(`/api/images/${created._id}`).set('Cookie', editorCookie).send({ slot: 'hero' });
-    assert.equal(res.status, 409);
-    assert.ok(res.body.error.details.some((d) => d.field === 'slot'));
+  test('page and section must match a real position', async () => {
+    const post = (body) => request(app).post('/api/images').set('Cookie', editorCookie).send({ url: ID2, title: 'Placement', alt: 'Placement test', ...body });
+    assert.equal((await post({ page: 'healthcare', section: 'mental-health' })).status, 400);
+    assert.equal((await post({ page: 'healthcare' })).status, 400);
+    assert.equal((await post({ page: 'nope', section: 'hero' })).status, 400);
+    assert.equal((await post({ page: 'service', section: 'does-not-exist' })).status, 400);
   });
 
-  test('assigning an image to an empty section shows it publicly; unpublishing hides it', async () => {
-    const res = await request(app).patch(`/api/images/${created._id}`).set('Cookie', editorCookie).send({ slot: 'healthcare', alt: 'Updated alt text' });
+  test('a section can only have one published image', async () => {
+    const res = await request(app).patch(`/api/images/${created._id}`).set('Cookie', editorCookie).send({ page: 'home', section: 'hero', isActive: true });
+    assert.equal(res.status, 409);
+    assert.ok(res.body.error.details.some((d) => d.field === 'section'));
+  });
+
+  test('publish, re-place and unpublish change what the public API returns', async () => {
+    let res = await request(app).patch(`/api/images/${created._id}`).set('Cookie', editorCookie).send({ isActive: true, alt: 'Updated alt text' });
     assert.equal(res.status, 200);
     let pub = await request(app).get('/api/images');
-    assert.equal(pub.body.data.find((i) => i.slot === 'healthcare')?.alt, 'Updated alt text');
+    assert.equal(pub.body.data.find((i) => i.page === 'healthcare' && i.section === 'telehealth')?.alt, 'Updated alt text');
+    res = await request(app).patch(`/api/images/${created._id}`).set('Cookie', editorCookie).send({ page: 'service', section: 'telehealth-services' });
+    assert.equal(res.status, 200);
+    pub = await request(app).get('/api/images');
+    assert.ok(pub.body.data.some((i) => i.page === 'service' && i.section === 'telehealth-services'));
+    assert.equal(pub.body.data.some((i) => i.section === 'telehealth'), false);
     await request(app).patch(`/api/images/${created._id}`).set('Cookie', editorCookie).send({ isActive: false });
     pub = await request(app).get('/api/images');
-    assert.equal(pub.body.data.some((i) => i.slot === 'healthcare'), false);
+    assert.equal(pub.body.data.some((i) => i.section === 'telehealth-services'), false);
     const all = await request(app).get('/api/images?includeInactive=true').set('Cookie', editorCookie);
     assert.equal(all.body.data.length, siteImages.length + 1);
   });
 
-  test('editor can delete an image record', async () => {
-    assert.equal((await request(app).delete(`/api/images/${created._id}`).set('Cookie', editorCookie)).status, 200);
-    assert.equal((await request(app).delete(`/api/images/${created._id}`).set('Cookie', editorCookie)).status, 404);
+  test('editors cannot delete image records; administrators can', async () => {
+    assert.equal((await request(app).delete(`/api/images/${created._id}`).set('Cookie', editorCookie)).status, 403);
+    assert.equal((await request(app).delete(`/api/images/${created._id}`).set('Cookie', adminCookie)).status, 200);
+    assert.equal((await request(app).delete(`/api/images/${created._id}`).set('Cookie', adminCookie)).status, 404);
   });
 });

@@ -79,7 +79,7 @@ Status key:
 | 14 | file_0000000074788208ace614ad7510486b.png | 1-zqkNQ-1x4TezBNBM3qDs_buxMwMXN0B | 1148×1370 | Studio portrait of a woman in a blazer | Needs confirmation | Not used. Identity and role unknown. |
 | 15 | IMG_20261129_165933_592.jpg | 1wjL6Uf01T4_7uP7xzJjSqfMgFTld8ypa | 1080×1920 | Instagram screenshot of a TWELL / AIWAA-2026 magazine feature on Dipali Mendhe, with app interface visible and an "AI content" label | No | Not suitable. A screenshot of a third-party post. |
 | 16 | IMG-20261129-WA0022.jpg | 1l_hF2ItAMYBNl1OCFLPapFMmtTOn_Bxh | 3120×4160 | A volunteer handing a Shuleen blanket pack to a woman, with a young man beside her | Yes | Library |
-| 17 | IMG-20261129-WA0026.jpg | 1ycqx4e0cV1S6oQnf4pOW2Rljmh1-anr0 | 3120×4160 | A volunteer giving a blanket pack to an elderly man in a turban, with an elderly woman nearby | Yes | Library |
+| 17 | IMG-20261129-WA0026.jpg | 1ycqx4e0cV1S6oQnf4pOW2Rljmh1-anr0 | 3120×4160 | A volunteer giving a blanket pack to an elderly man in a turban, with an elderly woman nearby | Yes | **Displayed: Get Involved, Support Our Cause (donations)** |
 | 18 | IMG-20261129-WA0027.jpg | 15BZ0Q1D52Hy5D6QIRAKrgB9z5K4CEt8Z | 3120×4160 | A volunteer handing a blanket pack to a woman and a man among harvested sugarcane | Yes | Library |
 | 19 | IMG-20261129-WA0029.jpg | 1yPXMIhNHHe5RHsDhvNCw0lVbwv1SCULY | 3120×4160 | Same scene as #16 | Yes | Near-dup of #16. Used temporarily during CMS QA, then removed. |
 | 20 | IMG-20261129-WA0033.jpg | 1_-1Sbc0Mx8QbaRN0aE7yev-1MZL86X1M | 3120×4160 | Portrait-orientation shot of the scene in #31 | Yes | Near-dup of #31 |
@@ -88,10 +88,10 @@ Status key:
 | 23 | IMG-20261129-WA0036.jpg | 1rLAYfELuCHdCJ-PDfE551ydXRLfUnuY9 | 3120×4160 | Two volunteers with a farm-worker family during the distribution (wide shot) | Yes | Library |
 | 24 | IMG-20261129-WA0046.jpg | 1r5Z6SdBVupkIN8Qy8_ycfyaVqr4AxJp4 | 3120×4160 | Same moment as #21 | Yes | Near-dup of #21 |
 | 25 | IMG-20261129-WA0047.jpg | 1u1MxA8uJMdBaFVKXJUjmoWKDfS5gnmSN | 3120×4160 | A volunteer with a woman and a man holding a blanket pack | Yes | Library |
-| 26 | IMG-20261129-WA0049.jpg | 1xPcsUTzGM-Gd0oXsMONwro4HZyrkXYG3 | 3024×4032 | A volunteer handing a blanket pack to an elderly woman and a young man | Yes | Library |
+| 26 | IMG-20261129-WA0049.jpg | 1xPcsUTzGM-Gd0oXsMONwro4HZyrkXYG3 | 3024×4032 | A volunteer handing a blanket pack to an elderly woman and a young man | Yes | **Displayed: Support a Senior Citizen service page** |
 | 27 | IMG-20261129-WA0050.jpg | 1Ifrv5pIaFPiA9HdwxDPblkVQsvlsmGTm | 3120×4160 | Two volunteers with an elderly man and his family holding a blanket pack | Yes | Library |
 | 28 | IMG-20261129-WA0051.jpg | 1j6AhgPN2aV58dzjeU8G_KLnVMTYkGvDB | 3120×4160 | A volunteer giving a blanket pack to a young man and a girl | Yes (includes a minor) | Library. Confirm consent before displaying. |
-| 29 | IMG-20261129-WA0054.jpg | 1apzFrVsvGPUHC1V5uhSpgemtrxTr8wdo | 3120×4160 | Two volunteers with an elderly man and a family | Yes | Library |
+| 29 | IMG-20261129-WA0054.jpg | 1apzFrVsvGPUHC1V5uhSpgemtrxTr8wdo | 3120×4160 | Two volunteers with an elderly man and a family | Yes | **Displayed: Contact Us, Connect With Us** |
 | 30 | IMG-20261129-WA0055.jpg | 1IY_TJWv2m4YBJNXK8cRFk7Z1m6pEOmOT | 3024×4032 | Same group as #29 | Yes | Near-dup of #29 |
 | 31 | IMG-20261129-WA0056.jpg | 1uWvfcLleWw2BGnP_Mt9JKD9B80bmGZ8Y | 4000×3000 | Landscape: volunteers handing blanket packs to a farm-worker family in a sugarcane field | Yes | **Displayed: Home, About the Foundation** |
 | 32 | IMG-20261129-WA0058.jpg | 113TpbD3yjDUHIw5Kcr1ZhsblN6qw7PvJ | 3024×4032 | Same moment as #26 | Yes | Near-dup of #26 |
@@ -104,24 +104,26 @@ No file was low-resolution for its use. The smallest displayed image (#11, 1195 
 
 The photos show identifiable beneficiaries, so the foundation should confirm it has their consent to publish (README §8).
 
-**Videos (listed, not reviewed):**
+**Videos (poster frames reviewed on 30 Nov 2026).** Drive serves each video's poster frame as an image at the same thumbnail endpoint. Frames 1–10 are 356×640 and frames 11–14 are 720×1280.
 
-| Filename | Drive file ID |
-|---|---|
-| VID-20261119-WA0003.mp4 | 1s177DxLxUVtRc4uqQf8VMBS7CGXOXm6u |
-| VID-20261119-WA0005.mp4 | 1LcUDf_mbAvD7yboOImycHY5sb6uIc7eJ |
-| VID-20261119-WA0006.mp4 | 1zEHAEy-sHHD3plR6MRb_aLyAMVGQLCZ4 |
-| VID-20261119-WA0007.mp4 | 1DpaYL2CyxReYRdhEZnW64jw18dXv46O- |
-| VID-20261119-WA0008.mp4 | 1paGV3TQLSaSjDB5X0SfY57G0xPc8e0lI |
-| VID-20261119-WA0011.mp4 | 1hOsVdSEA2p2jzjp_tZqSV7bpvrE4DNAX |
-| VID-20261119-WA0012.mp4 | 1vd8vag4DFmzG1pT-IKXN37bqme6fWjuU |
-| VID-20261119-WA0014.mp4 | 1_urrtoU48JOjBx8JKQ2apSkvMajcJcnW |
-| VID-20261119-WA0016.mp4 | 1mkwlrAtbSbgZx4JDDSAAaeBCBjLtHH9x |
-| VID-20261119-WA0017.mp4 | 1EgfmEJTLRGffn0FRBJaOhFaoevBCdYRG |
-| VID-20261119-WA0018.mp4 | 1m71fE9UAx9mrE7qTqMsYtWJXWfJ1bo-D |
-| VID-20261119-WA0019.mp4 | 1_tehAWa8gawezhw0TIEcf4yjQv8txVLT |
-| VID-20261119-WA0020.mp4 | 1LkZV3f1OnQvxQCzc8GagwdYj2Ojrof0I |
-| VID-20261119-WA0021.mp4 | 1vAOAD13Nl0BT7Z89p4MD73zgyGGHi_Vp |
+The caregivers in these videos wear navy uniforms matching the "Shulin Home Care Taker Services" advertisement (#10). The owner chose to store the usable frames **unpublished** until they confirm these show foundation activities and that the people shown have consented.
+
+| Filename | Drive file ID | What the frame shows | Status |
+|---|---|---|---|
+| VID-20261119-WA0003.mp4 | 1s177DxLxUVtRc4uqQf8VMBS7CGXOXm6u | Caregiver in a mask combing an elderly woman's hair | Unpublished, suggested for Caregiving Support (service) |
+| VID-20261119-WA0005.mp4 | 1LcUDf_mbAvD7yboOImycHY5sb6uIc7eJ | Caregiver attending to a seated man with a bandaged leg | Unpublished, suggested for Healthcare › Primary Healthcare |
+| VID-20261119-WA0006.mp4 | 1zEHAEy-sHHD3plR6MRb_aLyAMVGQLCZ4 | Caregiver and another woman attending to a bedridden person | Unpublished, suggested for Healthcare › Palliative Care |
+| VID-20261119-WA0007.mp4 | 1DpaYL2CyxReYRdhEZnW64jw18dXv46O- | Caregiver making a bed, with the subject unclear | Not stored |
+| VID-20261119-WA0008.mp4 | 1paGV3TQLSaSjDB5X0SfY57G0xPc8e0lI | Bedside care, same scene as WA0006 | Not stored (near-duplicate) |
+| VID-20261119-WA0011.mp4 | 1hOsVdSEA2p2jzjp_tZqSV7bpvrE4DNAX | Close-up of a caregiver and a woman beside a bed | Not stored (tight crop) |
+| VID-20261119-WA0012.mp4 | 1vd8vag4DFmzG1pT-IKXN37bqme6fWjuU | Caregiver assisting an elderly woman, mid-motion | Not stored (blurred) |
+| VID-20261119-WA0014.mp4 | 1_urrtoU48JOjBx8JKQ2apSkvMajcJcnW | Bedside care, same scene as WA0006 | Not stored (near-duplicate) |
+| VID-20261119-WA0016.mp4 | 1mkwlrAtbSbgZx4JDDSAAaeBCBjLtHH9x | A man speaking to camera (testimonial-style) | Not stored. Identity and context unknown. |
+| VID-20261119-WA0017.mp4 | 1EgfmEJTLRGffn0FRBJaOhFaoevBCdYRG | A woman speaking to camera (testimonial-style) | Not stored. Identity and context unknown. |
+| VID-20261119-WA0018.mp4 | 1m71fE9UAx9mrE7qTqMsYtWJXWfJ1bo-D | Caregiver assisting an elderly woman seated in her room | Unpublished, suggested for Caregiving Support (service) |
+| VID-20261119-WA0019.mp4 | 1_tehAWa8gawezhw0TIEcf4yjQv8txVLT | Caregiver helping an elderly woman in a bedroom | Unpublished, suggested for Agecare › Senior Care |
+| VID-20261119-WA0020.mp4 | 1LkZV3f1OnQvxQCzc8GagwdYj2Ojrof0I | Elderly woman walking with a walking frame, caregiver beside her | Unpublished, suggested for Mobility Aids (service) |
+| VID-20261119-WA0021.mp4 | 1vAOAD13Nl0BT7Z89p4MD73zgyGGHi_Vp | Blurred close-up of a caregiver's arm | Not stored |
 
 ## Implementation
 
@@ -221,3 +223,84 @@ Results:
 * Branch `feature/swf-google-drive-images-qa`, pushed to GitHub. Feature commit: `d55802b`.
 * GitHub reports that the repository has moved to `shuleenfoundation/swf`. The `startuphealertech/swf` remote redirects there.
 * Pull request `feature/swf-google-drive-images-qa` → `main`, titled "SWF: Google Drive Image Integration and Website QA". GitHub CLI isn't installed in this environment, so the PR is opened from <https://github.com/shuleenfoundation/swf/compare/main...feature/swf-google-drive-images-qa?expand=1>. **Do not merge without review.**
+
+---
+
+# Update: Website Images management (branch `feature/swf-drive-image-management`)
+
+## What changed
+
+* **Drive re-checked:** still 50 files (36 images, 14 videos), with no additions or subfolders. All 36 images and all 14 video poster frames have now been reviewed.
+* **No healthcare, eye-camp, telehealth, physiotherapy, workshop, care-home or self-help-group photographs exist in the folder.** To avoid implying activities that aren't documented, Healthcare, Agecare and Awareness show no new photos yet. The caregiving video frames are stored **unpublished** with suggested placements, so they can be published with one click once approved.
+* **Placement model:** placement moved from 7 fixed "slots" to **page + section**:
+  * 21 fixed positions (`IMAGE_SECTIONS`), plus every service detail page, keyed by service slug
+  * New positions sit inside each Healthcare, Agecare and Awareness programme block, the Agecare disaster section, Get Involved donations and Contact Us
+  * New positions render nothing until an image is published, so there are no empty frames. The 7 original positions keep their designed placeholder panels.
+* **Sources:** Google Drive only. Share links and file IDs are accepted. Any other URL is rejected (400). The server checks that Google serves the file publicly before saving (422 with a fix-it message otherwise).
+* **Admin → Website Images:**
+  * Paste a Drive link to see the file ID and display URL extracted automatically, with a live preview cropped at the section's ratio
+  * Save is enabled only after the preview loads
+  * Fields: page and section (service sections come from the Services CMS), title, alt text, description, focal point, display order, published toggle
+  * Edit, plus delete with confirmation, which is limited to **superadmin and admin**. Editors can hide images but not delete them.
+* **Public API** (`GET /api/images`) returns only published, placed images and no admin fields (no `driveFileId`, `isActive` or `updatedBy`).
+
+## Page-wise placement (published)
+
+| Page | Section | Image |
+|---|---|---|
+| Home | Hero | #21 IMG-20261129-WA0034: elderly couple receiving a blanket pack (unchanged) |
+| Home | About the Foundation | #31 IMG-20261129-WA0056: volunteers distributing to a family (unchanged) |
+| About Us | Introduction | #11: volunteers with elderly villagers and families (unchanged) |
+| Get Involved | Become a Volunteer | #22 IMG-20261129-WA0035: volunteer with an elderly man (unchanged) |
+| Get Involved | Support Our Cause (donations) | **new:** #17 IMG-20261129-WA0026, an elderly man in a turban receiving essentials, showing what support provides |
+| Support a Senior Citizen (service page) | Below the service activities | **new:** #26 IMG-20261129-WA0049, an elderly woman receiving essentials. This service sponsors essential needs. |
+| Contact Us | Connect With Us | **new:** #29 IMG-20261129-WA0054, volunteers with a family. Focal point set to 50% 15% so faces aren't cropped. |
+| Healthcare, Agecare, Awareness | All sections | No approved photo. Main sections keep their designed panels, and programme sections show no frame. |
+
+Unpublished and awaiting approval: 6 caregiving video frames, with suggested sections listed in the video table above.
+
+Library (not placed): 6 distribution photos.
+
+## MongoDB
+
+* `siteimages` documents contain only: `url`, `driveFileId`, `title`, `alt`, `description`, `page`, `section`, `position`, `order`, `isActive`, `updatedBy`, `createdAt` and `updatedAt`. A backend test asserts this exact field list.
+* **No image files, binary or base64 data** are stored in MongoDB, the repository or `frontend/dist`. A browser test checks that there are no bundled photos and that every page photo has a Drive URL.
+* Indexes: unique `url`, unique `driveFileId`, and a partial unique index on (`page`, `section`) among published images.
+* **Changes to the local database:**
+  1. The 13 existing records were migrated from `slot` to `page`/`section`, and the obsolete `slot_1` index was dropped.
+  2. Then, **through the CMS API** (the same calls the admin page makes, including the Drive accessibility check):
+     * 3 library photos were placed (donations, the Support a Senior Citizen service and Contact)
+     * 6 video frames were added as unpublished records
+     * The Contact focal point was set
+  3. Total: 19 records. No other collection was changed. QA test records were tagged `QA TEST <stamp>` and removed afterwards.
+
+## Tests (this branch)
+
+* **Backend** (`npm test`): **64/64 passed**. The 10 image tests cover:
+  * Drive-only sources and all supported link formats
+  * Duplicates, invalid page and section, and service-slug sections
+  * One published image per section, placement moves and publish/unpublish
+  * Delete permissions (editor 403, admin 200), and the stored field list
+* **Production build** (`npm run build`): passed.
+* **Browser QA** (real Chrome, local): **57/57 passed**.
+  * Drive photos load in the right sections at desktop 1366, tablet 768 and mobile 390, with matching alt text, `object-fit: cover` (no distortion) and no horizontal overflow.
+  * Healthcare, Agecare and Awareness show only their designed panels.
+  * Unpublished video frames don't appear publicly.
+  * There are no local image copies.
+  * A Drive 403 makes main positions fall back to their panel and optional positions disappear, and the pages render if the images API is down.
+  * Admin flows passed:
+    * Login (invalid and valid), session persistence and logout
+    * Roles: an editor gets 403 on submissions, donation settings, administrators and image delete, and sees no delete buttons
+    * Image add, validate, preview, save, edit, change placement, publish, unpublish and delete
+    * Non-Drive links blocked, inaccessible files blocked in the UI and by the API (422), duplicates rejected
+    * Service and FAQ create, publish, edit and delete
+    * Enquiry validation, submission, status, note and delete
+    * The donation dialog opens and donation settings were not modified
+* **Regression sweep:** all public pages, legal pages and 18 service pages at 3 viewports. No console or network errors, empty or error states, broken images or overflow, and Mental Health is still absent (its URL gives a 404).
+* The project has no separate frontend unit-test suite; frontend behaviour was tested in the browser as above. `npm run test:e2e` was not run because it overwrites live donation settings.
+
+## Needs the owner's approval
+
+1. **Caregiving video frames:** confirm they show foundation activities (the uniforms match the Shulin business's ad) and that the patients have consented. Then publish them in Admin → Website Images. Note that 3 of the 6 are low-resolution (356×640).
+2. **Genuine photos** of health camps, eye screening, telehealth, palliative care, workshops, intergenerational activities and self-help groups. Add them to the Drive folder, then add them in Admin → Website Images.
+3. **Deployment:** after this branch is deployed, run `npm run seed` on that database (it only inserts missing image records) and unpublish Mental Health in Admin → Services on staging.

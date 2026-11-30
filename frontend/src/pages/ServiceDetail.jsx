@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import Seo from '../components/Seo.jsx';
 import PageHero from '../components/ui/PageHero.jsx';
 import Icon from '../components/ui/Icon.jsx';
+import PhotoFrame from '../components/ui/PhotoFrame.jsx';
 import { Loading, ErrorState } from '../components/ui/States.jsx';
 import { useFetch } from '../hooks/useFetch.js';
 import NotFound from './NotFound.jsx';
@@ -37,6 +38,7 @@ export default function ServiceDetail() {
             <span className="icon-badge"><Icon name={s.icon} /></span>
             <p className="lead">{s.summary}</p>
             {s.activities?.length > 0 && <ul className="check-list" style={{ marginTop: '1.5rem' }}>{s.activities.map((a) => <li key={a}>{a}</li>)}</ul>}
+            <PhotoFrame page="service" section={s.slug} optional ratio="16 / 10" className="photo--spaced" />
             <div className="btn-row" style={{ marginTop: '2.25rem' }}>
               <Link to={`/contact-us?type=${encodeURIComponent(cat.enquiry)}#enquiry`} className="btn">Enquire About This Service</Link>
               <Link to={cat.to} className="btn btn--outline">{cat.label}</Link>

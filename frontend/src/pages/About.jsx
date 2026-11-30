@@ -22,7 +22,7 @@ export default function About() {
             {about.paragraphs.map((p, i) => <p key={i} className={i === 0 ? 'lead' : undefined}>{p}</p>)}
           </div>
           <div className="reveal">
-            <PhotoFrame slot="about" alt="Volunteers spending time with senior citizens" icon="heart-handshake" tone="sand" caption="Respect, security and compassion" />
+            <PhotoFrame page="about" section="intro" alt="Volunteers spending time with senior citizens" icon="heart-handshake" tone="sand" caption="Respect, security and compassion" />
           </div>
         </div>
       </section>

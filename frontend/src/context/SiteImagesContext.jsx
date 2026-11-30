@@ -1,12 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../services/api.js';
 
-const SiteImagesContext = createContext({ bySlot: {}, refresh: () => {} });
+const SiteImagesContext = createContext({ bySlot: {}, loaded: false, refresh: () => {} });
 
-/** Website photos managed in the CMS (URLs pointing at Google Drive). Pages render their designed
- *  placeholder panels until – and unless – a published image exists for a slot. */
+/** Website photos managed in the CMS (URLs pointing at Google Drive), keyed "page/section". */
 export function SiteImagesProvider({ children }) {
   const [bySlot, setBySlot] = useState({});
+  const [loaded, setLoaded] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -16,14 +16,18 @@ export function SiteImagesProvider({ children }) {
       .then((res) => {
         if (!alive) return;
         const map = {};
-        for (const img of res.data || []) if (img.slot && !map[img.slot]) map[img.slot] = img;
+        for (const img of res.data || []) {
+          const key = `${img.page}/${img.section}`;
+          if (img.page && img.section && !map[key]) map[key] = img;
+        }
         setBySlot(map);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => alive && setLoaded(true));
     return () => { alive = false; };
   }, [version]);
 
-  const value = useMemo(() => ({ bySlot, refresh: () => setVersion((v) => v + 1) }), [bySlot]);
+  const value = useMemo(() => ({ bySlot, loaded, refresh: () => setVersion((v) => v + 1) }), [bySlot, loaded]);
   return <SiteImagesContext.Provider value={value}>{children}</SiteImagesContext.Provider>;
 }
 

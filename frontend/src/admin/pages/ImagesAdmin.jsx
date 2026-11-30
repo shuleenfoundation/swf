@@ -3,6 +3,7 @@ import { Plus, Pencil, Trash2, ExternalLink } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch.js';
 import { api } from '../../services/api.js';
 import { useToast } from '../../context/ToastContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { useSiteImages } from '../../context/SiteImagesContext.jsx';
 import { Loading, ErrorState, EmptyState } from '../../components/ui/States.jsx';
 import Modal, { ConfirmDialog } from '../components/Modal.jsx';
@@ -10,55 +11,77 @@ import { AField, aProps } from '../components/FormBits.jsx';
 import { ServerError } from '../../components/forms/FormStatus.jsx';
 import { useAdminMeta } from '../components/AdminMeta.jsx';
 
-// Mirrors backend/utils/driveImage.js so the preview shows exactly what will be saved.
-const DRIVE_ID = /(?:^|\/file\/d\/|[?&]id=|lh3\.googleusercontent\.com\/d\/)([A-Za-z0-9_-]{20,})/;
-export function previewUrl(input) {
+// Mirrors backend/utils/driveImage.js: the same file ID and display URL the server will save.
+const ID = '[A-Za-z0-9_-]{20,}';
+const DRIVE_PATTERNS = [
+  new RegExp(`^(${ID})$`),
+  new RegExp(`drive\\.google\\.com/file/d/(${ID})`),
+  new RegExp(`drive\\.google\\.com/(?:open|uc|thumbnail)\\?(?:.*&)?id=(${ID})`),
+  new RegExp(`drive\\.usercontent\\.google\\.com/.*[?&]id=(${ID})`),
+  new RegExp(`lh3\\.googleusercontent\\.com/d/(${ID})`),
+];
+export function driveFileId(input) {
   const s = String(input || '').trim();
-  const m = s.match(DRIVE_ID);
-  if (m && (/^[A-Za-z0-9_-]{20,}$/.test(s) || /google(usercontent)?\.com/.test(s))) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1600`;
-  return /^https:\/\//.test(s) ? s : '';
+  for (const re of DRIVE_PATTERNS) {
+    const m = s.match(re);
+    if (m) return m[1];
+  }
+  return null;
 }
+export const displayUrl = (id) => `https://drive.google.com/thumbnail?id=${id}&sz=w1600`;
+const DELETE_ROLES = ['superadmin', 'admin'];
 
-const slotLabel = (slots, key) => {
-  const s = slots.find((x) => x.key === key);
-  return s ? `${s.page} – ${s.section}` : 'Library (not shown on the website)';
-};
+function useSections(meta) {
+  const { data: services } = useFetch('/services', { includeInactive: 'true' });
+  const pages = meta?.imagePages || [];
+  const fixed = meta?.imageSections || [];
+  const serviceSections = (services || []).map((s) => ({ page: 'service', section: s.slug, label: s.title, ratio: meta?.serviceImageRatio || '16 / 10' }));
+  const sectionsFor = (page) => (page === 'service' ? serviceSections : fixed.filter((s) => s.page === page));
+  const find = (page, section) => sectionsFor(page).find((s) => s.section === section);
+  return { pages, sectionsFor, find };
+}
 
 function Thumb({ src, alt, size = 72 }) {
   const [bad, setBad] = useState(false);
   if (!src || bad) return <span className="muted" style={{ display: 'inline-grid', placeItems: 'center', width: size, height: size, border: '1px dashed currentColor', borderRadius: 8, fontSize: 11, textAlign: 'center' }}>{src ? 'Not loading' : 'No image'}</span>;
-  return <img src={src} alt={alt} width={size} height={size} referrerPolicy="no-referrer" style={{ objectFit: 'cover', borderRadius: 8, display: 'block' }} onError={() => setBad(true)} />;
+  return <img src={src} alt={alt} width={size} height={size} loading="lazy" referrerPolicy="no-referrer" style={{ objectFit: 'cover', borderRadius: 8, display: 'block' }} onError={() => setBad(true)} />;
 }
 
-function ImageForm({ initial, slots, onClose, onSaved }) {
+function ImageForm({ initial, sections, onClose, onSaved }) {
   const isNew = !initial._id;
-  const [v, setV] = useState({ ...initial, source: initial.driveFileId || initial.url || '' });
+  const [v, setV] = useState({ ...initial, source: initial.driveFileId ? `https://drive.google.com/file/d/${initial.driveFileId}/view` : '' });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [preview, setPreview] = useState('idle'); // idle | ok | error
-  const set = (k, val) => {
-    setV((s) => ({ ...s, [k]: val }));
-    if (k === 'source') setPreview('idle');
-  };
-  // Preview only once typing pauses, so partial URLs are not requested.
-  const [src, setSrc] = useState(() => previewUrl(v.source));
+  const [loadState, setLoadState] = useState({ src: '', state: 'loading' }); // result of loading the current preview URL
+  const set = (k, val) => setV((s) => ({ ...s, [k]: val, ...(k === 'page' ? { section: '' } : {}) }));
+
+  // Validate the link and preview it once typing pauses (partial URLs are never requested).
+  const [fileId, setFileId] = useState(() => driveFileId(v.source));
   useEffect(() => {
-    const t = setTimeout(() => setSrc(previewUrl(v.source)), 500);
+    const t = setTimeout(() => setFileId(driveFileId(v.source)), 400);
     return () => clearTimeout(t);
   }, [v.source]);
-  const ratio = slots.find((s) => s.key === v.slot)?.ratio || '4 / 3';
+  const src = fileId ? displayUrl(fileId) : '';
+  // Status is tied to the URL it was measured for, so a stale result can never enable Save.
+  const preview = !src ? 'idle' : loadState.src === src ? loadState.state : 'loading';
+  // Catches images that were already cached (their load event can fire before React attaches onLoad).
+  const markLoaded = (img) => {
+    if (img?.complete && img.naturalWidth > 0 && preview !== 'ok') setLoadState({ src, state: 'ok' });
+  };
+  const typed = v.source.trim();
+  const linkInvalid = typed && !driveFileId(typed);
+  const placement = sections.find(v.page, v.section);
+  const ratio = placement?.ratio || '4 / 3';
+  const canSave = !busy && preview === 'ok' && fileId === driveFileId(v.source);
 
   const submit = async (e) => {
     e.preventDefault();
-    if (src && preview === 'error') {
-      setErrors({ url: 'This image could not be loaded. For Google Drive files, check that sharing is set to "Anyone with the link".' });
-      return;
-    }
+    if (!canSave) return;
     setBusy(true);
     setError(null);
     const body = {
-      url: v.source, title: v.title, alt: v.alt, description: v.description || '', slot: v.slot || null,
+      url: v.source, title: v.title, alt: v.alt, description: v.description || '', page: v.page || null, section: v.section || null,
       position: v.position || '50% 50%', order: Number(v.order) || 0, isActive: v.isActive,
     };
     try {
@@ -71,40 +94,59 @@ function ImageForm({ initial, slots, onClose, onSaved }) {
     }
   };
 
+  const status = linkInvalid
+    ? <p className="field-error" role="alert">This is not a Google Drive file link. Open the image in Drive, choose Share → Copy link, and paste it here.</p>
+    : preview === 'loading' ? <p className="hint" role="status">Checking the image…</p>
+    : preview === 'error' ? <p className="field-error" role="alert">This image cannot be displayed. In Google Drive, set sharing to “Anyone with the link – Viewer”, or check the link.</p>
+    : preview === 'ok' ? <p className="hint" role="status">✓ Image is accessible and ready to save.</p> : null;
+
   return (
-    <Modal title={isNew ? 'Add image' : `Edit: ${initial.title}`} onClose={onClose} wide
-      footer={<><button type="button" className="btn btn--outline btn--sm" onClick={onClose}>Cancel</button><button type="submit" form="image-form" className="btn btn--sm" disabled={busy}>{busy ? 'Saving…' : 'Save image'}</button></>}>
+    <Modal title={isNew ? 'Add website image' : `Edit: ${initial.title}`} onClose={onClose} wide
+      footer={<><button type="button" className="btn btn--outline btn--sm" onClick={onClose}>Cancel</button><button type="submit" form="image-form" className="btn btn--sm" disabled={!canSave}>{busy ? 'Saving…' : 'Save image'}</button></>}>
       <form id="image-form" className="form" onSubmit={submit} noValidate>
         <ServerError error={error} />
-        <AField label="Google Drive link, file ID or https image URL" name="url" errors={errors}
-          hint="The file is not uploaded or copied – only its link is saved. Drive files must be shared as “Anyone with the link”.">
-          <input className="input" {...aProps('source', v.source, set, errors)} id="a-url" aria-invalid={errors.url ? 'true' : undefined} aria-describedby={errors.url ? 'a-url-error' : undefined} maxLength={500} />
+        <AField label="Google Drive image link" name="url" errors={errors}
+          hint="Paste the Drive share link (or file ID). The image is not uploaded or copied – only its link is saved.">
+          <input className="input" {...aProps('source', v.source, set, errors)} id="a-url" aria-invalid={errors.url || linkInvalid ? 'true' : undefined} aria-describedby={errors.url ? 'a-url-error' : undefined} maxLength={500} placeholder="https://drive.google.com/file/d/…/view" />
         </AField>
-        <div style={{ display: 'grid', gap: '0.5rem' }}>
-          <span className="hint">Preview ({ratio.replace(/ /g, '')} crop as shown on the website)</span>
-          {src ? (
-            <figure className="photo" style={{ '--ratio': ratio, maxWidth: 360, margin: 0 }}>
-              <img key={src} src={src} alt="" referrerPolicy="no-referrer" style={{ objectPosition: v.position || '50% 50%' }} onLoad={() => setPreview('ok')} onError={() => setPreview('error')} />
-            </figure>
-          ) : <p className="muted">Enter a link to see a preview.</p>}
-          {preview === 'error' && <p className="field-error" role="alert">This image could not be loaded. Check the link and its sharing permissions.</p>}
-        </div>
+        {status}
+        {fileId && (
+          <dl className="mono" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0.25rem 0.75rem', fontSize: 13, margin: 0 }}>
+            <dt>Drive file ID</dt><dd style={{ margin: 0, wordBreak: 'break-all' }} data-testid="file-id">{fileId}</dd>
+            <dt>Display URL</dt><dd style={{ margin: 0, wordBreak: 'break-all' }}>{src}</dd>
+          </dl>
+        )}
+        {src && (
+          <figure className="photo" style={{ '--ratio': ratio, maxWidth: 380, margin: 0 }}>
+            <img key={src} ref={markLoaded} src={src} alt={v.alt || 'Preview'} referrerPolicy="no-referrer" style={{ objectPosition: v.position || '50% 50%' }} onLoad={() => setLoadState({ src, state: 'ok' })} onError={() => setLoadState({ src, state: 'error' })} />
+          </figure>
+        )}
+        {src && <span className="hint">Preview cropped as it will appear{placement ? ` (${placement.label})` : ''}.</span>}
+
+        <AField label="Image title" name="title" errors={errors}><input className="input" {...aProps('title', v.title, set, errors)} maxLength={120} /></AField>
+        <AField label="Alt text" name="alt" errors={errors} hint="Describe what the photo shows, for people using screen readers. Do not start with “Image of”.">
+          <input className="input" {...aProps('alt', v.alt, set, errors)} maxLength={250} />
+        </AField>
+        <AField label="Description / notes" name="description" errors={errors}><textarea className="textarea" style={{ minHeight: 70 }} {...aProps('description', v.description, set, errors)} maxLength={600} /></AField>
         <div className="form-row form-row--2">
-          <AField label="Title" name="title" errors={errors}><input className="input" {...aProps('title', v.title, set, errors)} maxLength={120} /></AField>
-          <AField label="Website section" name="slot" errors={errors}>
-            <select className="select" {...aProps('slot', v.slot || '', set, errors)}>
-              <option value="">Library (not shown on the website)</option>
-              {slots.map((s) => <option key={s.key} value={s.key}>{s.page} – {s.section}</option>)}
+          <AField label="Website page" name="page" errors={errors}>
+            <select className="select" {...aProps('page', v.page || '', set, errors)}>
+              <option value="">Not placed (library)</option>
+              {sections.pages.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+            </select>
+          </AField>
+          <AField label="Website section" name="section" errors={errors}>
+            <select className="select" {...aProps('section', v.section || '', set, errors)} disabled={!v.page}>
+              <option value="">{v.page ? 'Choose a section…' : '—'}</option>
+              {sections.sectionsFor(v.page).map((s) => <option key={s.section} value={s.section}>{s.label}</option>)}
             </select>
           </AField>
         </div>
-        <AField label="Alt text" name="alt" errors={errors} hint="Describe what the photo shows, for screen-reader users."><input className="input" {...aProps('alt', v.alt, set, errors)} maxLength={250} /></AField>
-        <AField label="Description / notes" name="description" errors={errors}><textarea className="textarea" style={{ minHeight: 70 }} {...aProps('description', v.description, set, errors)} maxLength={600} /></AField>
         <div className="form-row form-row--2">
-          <AField label="Focal point (crop position)" name="position" errors={errors} hint='Horizontal and vertical, e.g. "50% 60%".'><input className="input" {...aProps('position', v.position, set, errors)} maxLength={9} /></AField>
+          <AField label="Focal point (crop position)" name="position" errors={errors} hint='Horizontal and vertical, e.g. "50% 60%" keeps faces in view.'><input className="input" {...aProps('position', v.position, set, errors)} maxLength={9} /></AField>
           <AField label="Display order" name="order" errors={errors}><input className="input" type="number" min={0} max={1000} {...aProps('order', v.order, set, errors)} /></AField>
         </div>
-        <label className="switch"><input type="checkbox" checked={v.isActive} onChange={(e) => set('isActive', e.target.checked)} /> Published (shown in the selected section)</label>
+        <label className="switch"><input type="checkbox" checked={v.isActive} onChange={(e) => set('isActive', e.target.checked)} /> Published (visible on the website)</label>
       </form>
     </Modal>
   );
@@ -113,13 +155,20 @@ function ImageForm({ initial, slots, onClose, onSaved }) {
 export default function ImagesAdmin() {
   const meta = useAdminMeta();
   const toast = useToast();
+  const { admin } = useAuth();
   const { refresh } = useSiteImages();
+  const sections = useSections(meta);
   const { data, loading, error, reload } = useFetch('/images', { includeInactive: 'true' });
   const [editing, setEditing] = useState(null);
   const [toDelete, setToDelete] = useState(null);
   const [busy, setBusy] = useState(false);
-  const slots = meta?.imageSlots || [];
+  const canDelete = DELETE_ROLES.includes(admin?.role);
   const changed = () => { reload(); refresh(); };
+  const where = (img) => {
+    if (!img.page) return 'Not placed (library)';
+    const page = sections.pages.find((p) => p.key === img.page)?.label || img.page;
+    return `${page} – ${sections.find(img.page, img.section)?.label || img.section}`;
+  };
 
   const toggle = async (img) => {
     try {
@@ -138,44 +187,38 @@ export default function ImagesAdmin() {
     } catch (err) { toast(err.message, 'error'); } finally { setBusy(false); }
   };
 
-  const groups = [...slots.map((s) => ({ key: s.key, label: `${s.page} – ${s.section}` })), { key: null, label: 'Library (not shown on the website)' }];
+  const groups = [...sections.pages.map((p) => ({ key: p.key, label: p.label })), { key: null, label: 'Not placed (library)' }];
 
   return (
     <>
       <div className="page-head">
-        <div><h1>Images</h1><p>Photos shown on the public website. Images stay in Google Drive – only their links are stored.</p></div>
-        <button type="button" className="btn btn--sm" onClick={() => setEditing({ title: '', alt: '', description: '', slot: null, position: '50% 50%', order: 0, isActive: true })} disabled={!slots.length}><Plus aria-hidden="true" /> Add image</button>
+        <div><h1>Website Images</h1><p>Photos shown on the public website. Images stay in Google Drive – only their links and descriptions are stored.</p></div>
+        <button type="button" className="btn btn--sm" onClick={() => setEditing({ title: '', alt: '', description: '', page: '', section: '', position: '50% 50%', order: 0, isActive: true })} disabled={!sections.pages.length}><Plus aria-hidden="true" /> Add image</button>
       </div>
       {loading && !data && <Loading />}
       {error && <ErrorState error={error} onRetry={reload} />}
       {data && data.length === 0 && <EmptyState title="No images yet" message="Add a Google Drive image link, or run the seed script to load the foundation's photos." />}
       {data && data.length > 0 && groups.map((g) => {
-        const items = data.filter((i) => (i.slot || null) === g.key);
-        if (g.key && !items.length) {
-          return (
-            <section key={g.key} className="panel" style={{ marginBottom: '1rem' }} aria-label={g.label}>
-              <div className="panel__head"><h2>{g.label}</h2></div>
-              <div className="panel__body muted">No image – the designed placeholder panel is shown.</div>
-            </section>
-          );
-        }
+        const items = data.filter((i) => (i.page || null) === g.key);
         if (!items.length) return null;
         return (
           <section key={g.key || 'library'} className="panel" style={{ marginBottom: '1.5rem' }} aria-label={g.label}>
             <div className="panel__head"><h2>{g.label} <span className="muted" style={{ fontWeight: 400 }}>({items.length})</span></h2></div>
             <div className="table-wrap">
               <table className="table">
-                <thead><tr><th scope="col">Image</th><th scope="col">Details</th><th scope="col">Published</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+                <thead><tr><th scope="col">Image</th><th scope="col">Details</th><th scope="col">Section</th><th scope="col">Order</th><th scope="col">Published</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
                 <tbody>
                   {items.map((img) => (
                     <tr key={img._id}>
                       <td><Thumb src={img.url} alt={img.alt} /></td>
-                      <td><strong>{img.title}</strong><small className="muted" style={{ display: 'block' }}>{img.alt}</small>{img.driveFileId && <small className="mono">Drive ID: {img.driveFileId}</small>}</td>
+                      <td><strong>{img.title}</strong><small className="muted" style={{ display: 'block' }}>{img.alt}</small><small className="mono">Drive ID: {img.driveFileId}</small></td>
+                      <td>{img.page ? where(img).split(' – ').slice(1).join(' – ') : '—'}</td>
+                      <td>{img.order}</td>
                       <td><label className="switch"><input type="checkbox" checked={img.isActive} onChange={() => toggle(img)} aria-label={`Published: ${img.title}`} /> {img.isActive ? 'Yes' : 'Hidden'}</label></td>
                       <td className="nowrap">
                         <a className="icon-btn" href={img.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${img.title}`}><ExternalLink /></a>{' '}
                         <button type="button" className="icon-btn" onClick={() => setEditing(img)} aria-label={`Edit ${img.title}`}><Pencil /></button>{' '}
-                        <button type="button" className="icon-btn icon-btn--danger" onClick={() => setToDelete(img)} aria-label={`Delete ${img.title}`}><Trash2 /></button>
+                        {canDelete && <button type="button" className="icon-btn icon-btn--danger" onClick={() => setToDelete(img)} aria-label={`Delete ${img.title}`}><Trash2 /></button>}
                       </td>
                     </tr>
                   ))}
@@ -185,8 +228,8 @@ export default function ImagesAdmin() {
           </section>
         );
       })}
-      {editing && <ImageForm initial={editing} slots={slots} onClose={() => setEditing(null)} onSaved={(msg) => { toast(msg); setEditing(null); changed(); }} />}
-      {toDelete && <ConfirmDialog title="Remove image?" message={`“${toDelete.title}” will be removed from the website and the CMS (${slotLabel(slots, toDelete.slot)}). The file in Google Drive is not affected.`} confirmLabel="Remove" busyLabel="Removing…" busy={busy} onConfirm={remove} onCancel={() => setToDelete(null)} />}
+      {editing && <ImageForm initial={editing} sections={sections} onClose={() => setEditing(null)} onSaved={(msg) => { toast(msg); setEditing(null); changed(); }} />}
+      {toDelete && <ConfirmDialog title="Remove image?" message={`“${toDelete.title}” (${where(toDelete)}) will be removed from the website and the CMS. The file in Google Drive is not affected.`} confirmLabel="Remove" busyLabel="Removing…" busy={busy} onConfirm={remove} onCancel={() => setToDelete(null)} />}
     </>
   );
 }
