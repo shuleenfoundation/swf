@@ -215,3 +215,9 @@ Results:
 
 * Branch: `feature/swf-google-drive-images-qa`, based on `origin/main`. The local `main` has an unrelated history, so the branch was based on GitHub's `main` to allow a PR.
 * Commit, PR: see the end of this file.
+
+### Commit and pull request
+
+* Branch `feature/swf-google-drive-images-qa`, pushed to GitHub. Feature commit: `d55802b`.
+* GitHub reports that the repository has moved to `shuleenfoundation/swf`. The `startuphealertech/swf` remote redirects there.
+* Pull request `feature/swf-google-drive-images-qa` → `main`, titled "SWF: Google Drive Image Integration and Website QA". GitHub CLI isn't installed in this environment, so the PR is opened from <https://github.com/shuleenfoundation/swf/compare/main...feature/swf-google-drive-images-qa?expand=1>. **Do not merge without review.**
