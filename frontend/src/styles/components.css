@@ -176,6 +176,7 @@
 
 /* ============ Photo frame ============ */
 .photo {
+  margin: 0; /* photos render as <figure>: no default browser margin */
   position: relative;
   border-radius: var(--radius-lg);
   overflow: hidden;
@@ -184,6 +185,11 @@
   box-shadow: var(--shadow-lg);
 }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
+.photo picture { display: contents; }
+.photo--contain { background: var(--cream-2); }
+/* Square frame (About Us intro); 4:3 on tablet, where the photo spans the full width */
+.photo--square { --ratio: 1 / 1; }
+@media (min-width: 600px) and (max-width: 899px) { .photo--square { --ratio: 4 / 3; } }
 /* Photo positions added inside text sections (programme blocks, service pages …) */
 .photo--spaced { margin-block: 1.75rem; max-width: 720px; }
 .photo--art {
@@ -399,3 +405,48 @@
 
 /* An odd final card in a two-column grid spans the full row instead of sitting alone */
 @media (min-width: 900px) { .grid-2 > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* ============ Page builder: custom sections (Admin → Home/About/Get Involved/Contact Page) ============ */
+.dyn-section--dark { color: rgba(250, 247, 240, 0.86); }
+.dyn-section--dark :is(h2, h3) { color: var(--cream); }
+.dyn-section--dark .eyebrow { color: var(--gold-soft); }
+.dyn-section--dark :is(.lead, .muted) { color: rgba(250, 247, 240, 0.86); }
+.dyn-section--dark .card :is(h3) { color: var(--green-900); }
+.dyn-section--dark .card :is(.muted) { color: var(--muted); }
+.dyn-section--custom-text :is(h2, .lead, .eyebrow, .section-head p, .dyn-stat dt, .dyn-stat__text) { color: inherit; }
+.dyn-section--bg-image, .dyn-banner { background-size: cover; background-position: center; }
+.dyn-banner { min-height: clamp(320px, 45vw, 520px); display: grid; align-items: center; }
+.dyn-banner .section-head { margin-bottom: 0; }
+.dyn-stats { text-align: center; }
+.dyn-stat { display: grid; gap: 0.35rem; padding: 1.5rem 1rem; }
+.dyn-stat dt { order: 2; font-weight: 600; color: var(--green-900); }
+.dyn-stat__value { order: 1; margin: 0; font-family: var(--font-serif); font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.25rem); line-height: 1.05; color: var(--gold-600); }
+.dyn-stat__text { order: 3; margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.dyn-section--dark .dyn-stat dt { color: var(--cream); }
+.dyn-section--dark .dyn-stat__value { color: var(--gold-soft); }
+.dyn-section--dark .dyn-stat__text { color: rgba(250, 247, 240, 0.75); }
+.dyn-quote { margin: 0; display: flex; flex-direction: column; gap: 1rem; }
+.dyn-quote__icon { width: 28px; height: 28px; color: var(--gold-600); }
+.dyn-quote blockquote { margin: 0; font-family: var(--font-serif); font-size: var(--fs-md); line-height: 1.6; color: var(--ink-2); }
+.dyn-quote figcaption { display: flex; align-items: center; gap: 0.75rem; margin-top: auto; }
+.dyn-quote figcaption small { display: block; color: var(--muted); }
+.dyn-quote__avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.dyn-video { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-lg); background: var(--green-900); }
+.dyn-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.dyn-member__role { color: var(--gold-600); font-weight: 600; font-size: var(--fs-sm); margin-bottom: 0.6rem; }
+.dyn-timeline { list-style: none; margin: 0; padding: 0 0 0 1.75rem; border-left: 2px solid var(--line-strong); display: grid; gap: 2rem; }
+.dyn-timeline li { position: relative; }
+.dyn-timeline li::before { content: ''; position: absolute; left: calc(-1.75rem - 7px); top: 0.35rem; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 4px var(--cream-2); }
+.dyn-timeline__when { display: block; font-family: var(--font-serif); color: var(--gold-600); font-weight: 600; margin-bottom: 0.25rem; }
+.dyn-section--dark .dyn-timeline { border-color: rgba(250, 247, 240, 0.25); }
+.dyn-section--dark .dyn-timeline__when { color: var(--gold-soft); }
+
+/* Draft preview banner (visible only to signed-in admins with ?preview=draft) */
+.preview-bar { position: sticky; top: var(--header-h); z-index: 40; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.7rem var(--gutter); background: var(--gold-soft); color: var(--green-950); font-size: var(--fs-sm); }
+.preview-bar svg { width: 18px; height: 18px; }
+.preview-bar__exit { margin-left: auto; font-weight: 600; color: var(--green-950); }
+/* Image cards inside custom sections: full-bleed photo on top, text below */
+.dyn-section .card--media { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.dyn-section .card--media .card__body { padding: clamp(1.4rem, 2.5vw, 2rem); flex: 1; }
+.dyn-section .card--media > .card__body:only-child { padding: clamp(1.4rem, 2.5vw, 2rem); }
+.dyn-section .card__media.photo { border-radius: 0; box-shadow: none; }

@@ -15,6 +15,7 @@ import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import { enquiryRoutes, volunteerRoutes, donationRoutes, donationPaymentRoutes, donationSettingsPublicRoutes } from './routes/submissionRoutes.js';
 import { serviceRoutes, faqRoutes, contentRoutes, imageRoutes } from './routes/contentRoutes.js';
+import { publicPageRoutes, cmsRoutes } from './routes/pageRoutes.js';
 import { ok } from './utils/respond.js';
 import * as constants from './config/constants.js';
 
@@ -31,7 +32,7 @@ export function createApp() {
         useDefaults: true,
         directives: {
           'img-src': ["'self'", 'data:', 'https:'],
-          'frame-src': ["'self'", 'https://www.google.com', 'https://maps.google.com'],
+          'frame-src': ["'self'", 'https://www.google.com', 'https://maps.google.com', 'https://www.youtube-nocookie.com', 'https://player.vimeo.com'],
           'connect-src': ["'self'"],
           'font-src': ["'self'", 'data:'],
           'style-src': ["'self'", "'unsafe-inline'"],
@@ -52,6 +53,15 @@ export function createApp() {
   );
   app.use(compression());
   if (!env.isTest) app.use(morgan(env.isProd ? 'combined' : 'dev'));
+
+  // Media-library uploads: static files with random names, cached, and outside the API rate limit.
+  app.use(
+    '/api/uploads',
+    express.static(env.UPLOAD_DIR, {
+      index: false, dotfiles: 'deny', fallthrough: true, immutable: true, maxAge: '365d',
+      setHeaders: (res) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Disposition', 'inline'); },
+    })
+  );
 
   app.use('/api', express.json({ limit: '50kb' }), cookieParser(), sanitizeRequest);
   app.use('/api', (_req, res, next) => {
@@ -88,6 +98,8 @@ export function createApp() {
   app.use('/api/faqs', faqRoutes);
   app.use('/api/content', contentRoutes);
   app.use('/api/images', imageRoutes);
+  app.use('/api/pages', publicPageRoutes);
+  app.use('/api/cms', cmsRoutes);
   app.use('/api', notFound);
 
   // Optional: serve the built React app from the same origin (single-server deployment).

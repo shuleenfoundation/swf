@@ -30,6 +30,8 @@ export function driveFileId(input) {
 }
 export const displayUrl = (id) => `https://drive.google.com/thumbnail?id=${id}&sz=w1600`;
 const DELETE_ROLES = ['superadmin', 'admin'];
+const RATIOS = ['1 / 1', '4 / 5', '3 / 4', '4 / 3', '3 / 2', '16 / 10', '16 / 9'];
+const ALIGN_LABELS = { start: 'Left', center: 'Centre', end: 'Right' };
 
 function useSections(meta) {
   const { data: services } = useFetch('/services', { includeInactive: 'true' });
@@ -49,7 +51,10 @@ function Thumb({ src, alt, size = 72 }) {
 
 function ImageForm({ initial, sections, onClose, onSaved }) {
   const isNew = !initial._id;
-  const [v, setV] = useState({ ...initial, source: initial.driveFileId ? `https://drive.google.com/file/d/${initial.driveFileId}/view` : '' });
+  const [v, setV] = useState({
+    fit: 'cover', align: 'center', ...initial, maxWidth: initial.maxWidth ?? '', ratio: initial.ratio || '', mobileUrl: initial.mobileUrl || '',
+    source: initial.driveFileId ? `https://drive.google.com/file/d/${initial.driveFileId}/view` : '',
+  });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -62,7 +67,9 @@ function ImageForm({ initial, sections, onClose, onSaved }) {
     const t = setTimeout(() => setFileId(driveFileId(v.source)), 400);
     return () => clearTimeout(t);
   }, [v.source]);
-  const src = fileId ? displayUrl(fileId) : '';
+  // Uploaded images (Media Library) keep their file; only their placement and text are edited here.
+  const isUpload = initial.source === 'upload';
+  const src = isUpload ? initial.url : fileId ? displayUrl(fileId) : '';
   // Status is tied to the URL it was measured for, so a stale result can never enable Save.
   const preview = !src ? 'idle' : loadState.src === src ? loadState.state : 'loading';
   // Catches images that were already cached (their load event can fire before React attaches onLoad).
@@ -72,8 +79,9 @@ function ImageForm({ initial, sections, onClose, onSaved }) {
   const typed = v.source.trim();
   const linkInvalid = typed && !driveFileId(typed);
   const placement = sections.find(v.page, v.section);
-  const ratio = placement?.ratio || '4 / 3';
-  const canSave = !busy && preview === 'ok' && fileId === driveFileId(v.source);
+  const designedRatio = placement?.ratio || '4 / 3';
+  const ratio = v.ratio || designedRatio;
+  const canSave = !busy && preview === 'ok' && (isUpload || fileId === driveFileId(v.source));
 
   const submit = async (e) => {
     e.preventDefault();
@@ -81,8 +89,9 @@ function ImageForm({ initial, sections, onClose, onSaved }) {
     setBusy(true);
     setError(null);
     const body = {
-      url: v.source, title: v.title, alt: v.alt, description: v.description || '', page: v.page || null, section: v.section || null,
+      ...(isUpload ? {} : { url: v.source }), title: v.title, alt: v.alt, description: v.description || '', page: v.page || null, section: v.section || null,
       position: v.position || '50% 50%', order: Number(v.order) || 0, isActive: v.isActive,
+      fit: v.fit, align: v.align, maxWidth: v.maxWidth === '' ? null : v.maxWidth, ratio: v.ratio || null, mobileUrl: v.mobileUrl.trim() || null,
     };
     try {
       const res = isNew ? await api.post('/images', body) : await api.patch(`/images/${initial._id}`, body);
@@ -105,10 +114,14 @@ function ImageForm({ initial, sections, onClose, onSaved }) {
       footer={<><button type="button" className="btn btn--outline btn--sm" onClick={onClose}>Cancel</button><button type="submit" form="image-form" className="btn btn--sm" disabled={!canSave}>{busy ? 'Saving…' : 'Save image'}</button></>}>
       <form id="image-form" className="form" onSubmit={submit} noValidate>
         <ServerError error={error} />
-        <AField label="Google Drive image link" name="url" errors={errors}
-          hint="Paste the Drive share link (or file ID). The image is not uploaded or copied – only its link is saved.">
-          <input className="input" {...aProps('source', v.source, set, errors)} id="a-url" aria-invalid={errors.url || linkInvalid ? 'true' : undefined} aria-describedby={errors.url ? 'a-url-error' : undefined} maxLength={500} placeholder="https://drive.google.com/file/d/…/view" />
-        </AField>
+        {isUpload ? (
+          <p className="hint" style={{ margin: 0 }}>Uploaded image ({initial.fileName || 'file'}). To change the file, use Replace file in the Media Library.</p>
+        ) : (
+          <AField label="Google Drive image link" name="url" errors={errors}
+            hint="Paste the Drive share link (or file ID). The image is not uploaded or copied – only its link is saved.">
+            <input className="input" {...aProps('source', v.source, set, errors)} id="a-url" aria-invalid={errors.url || linkInvalid ? 'true' : undefined} aria-describedby={errors.url ? 'a-url-error' : undefined} maxLength={500} placeholder="https://drive.google.com/file/d/…/view" />
+          </AField>
+        )}
         {status}
         {fileId && (
           <dl className="mono" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0.25rem 0.75rem', fontSize: 13, margin: 0 }}>
@@ -117,8 +130,8 @@ function ImageForm({ initial, sections, onClose, onSaved }) {
           </dl>
         )}
         {src && (
-          <figure className="photo" style={{ '--ratio': ratio, maxWidth: 380, margin: 0 }}>
-            <img key={src} ref={markLoaded} src={src} alt={v.alt || 'Preview'} referrerPolicy="no-referrer" style={{ objectPosition: v.position || '50% 50%' }} onLoad={() => setLoadState({ src, state: 'ok' })} onError={() => setLoadState({ src, state: 'error' })} />
+          <figure className={`photo${v.fit === 'contain' ? ' photo--contain' : ''}`} style={{ '--ratio': ratio, maxWidth: 380, margin: 0 }}>
+            <img key={src} ref={markLoaded} src={src} alt={v.alt || 'Preview'} referrerPolicy="no-referrer" style={{ objectPosition: v.position || '50% 50%', objectFit: v.fit }} onLoad={() => setLoadState({ src, state: 'ok' })} onError={() => setLoadState({ src, state: 'error' })} />
           </figure>
         )}
         {src && <span className="hint">Preview cropped as it will appear{placement ? ` (${placement.label})` : ''}.</span>}
@@ -146,6 +159,32 @@ function ImageForm({ initial, sections, onClose, onSaved }) {
           <AField label="Focal point (crop position)" name="position" errors={errors} hint='Horizontal and vertical, e.g. "50% 60%" keeps faces in view.'><input className="input" {...aProps('position', v.position, set, errors)} maxLength={9} /></AField>
           <AField label="Display order" name="order" errors={errors}><input className="input" type="number" min={0} max={1000} {...aProps('order', v.order, set, errors)} /></AField>
         </div>
+        <fieldset className="fieldset" style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '0.75rem' }}>
+          <legend style={{ fontWeight: 600, marginBottom: '0.25rem' }}>Display on the page</legend>
+          <span className="hint">Leave these at their defaults to show the photo exactly as the page was designed.{initial.width ? ` File size: ${initial.width} × ${initial.height} px.` : ''}</span>
+          <div className="form-row form-row--2">
+            <AField label="Fit" name="fit" errors={errors} hint="Cover fills the frame (may crop). Contain shows the whole photo.">
+              <select className="select" {...aProps('fit', v.fit, set, errors)}><option value="cover">Cover (fill the frame)</option><option value="contain">Contain (whole photo)</option></select>
+            </AField>
+            <AField label="Frame shape (width / height)" name="ratio" errors={errors}>
+              <select className="select" {...aProps('ratio', v.ratio, set, errors)}>
+                <option value="">Designed default ({designedRatio})</option>
+                {RATIOS.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </AField>
+          </div>
+          <div className="form-row form-row--2">
+            <AField label="Maximum width (px)" name="maxWidth" errors={errors} hint="Empty = full width of its column (120–2000).">
+              <input className="input" type="number" min={120} max={2000} placeholder="Full width" {...aProps('maxWidth', v.maxWidth, set, errors)} />
+            </AField>
+            <AField label="Alignment" name="align" errors={errors} hint="Applies when a maximum width is set.">
+              <select className="select" {...aProps('align', v.align, set, errors)}>{Object.entries(ALIGN_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            </AField>
+          </div>
+          <AField label="Mobile image (optional)" name="mobileUrl" errors={errors} hint="A different photo for phones (Google Drive link or Media Library image URL). Empty = the same photo.">
+            <input className="input" {...aProps('mobileUrl', v.mobileUrl, set, errors)} maxLength={500} placeholder="https://drive.google.com/file/d/…/view" />
+          </AField>
+        </fieldset>
         <label className="switch"><input type="checkbox" checked={v.isActive} onChange={(e) => set('isActive', e.target.checked)} /> Published (visible on the website)</label>
       </form>
     </Modal>
@@ -211,7 +250,7 @@ export default function ImagesAdmin() {
                   {items.map((img) => (
                     <tr key={img._id}>
                       <td><Thumb src={img.url} alt={img.alt} /></td>
-                      <td><strong>{img.title}</strong><small className="muted" style={{ display: 'block' }}>{img.alt}</small><small className="mono">Drive ID: {img.driveFileId}</small></td>
+                      <td><strong>{img.title}</strong><small className="muted" style={{ display: 'block' }}>{img.alt}</small><small className="mono">{img.driveFileId ? `Drive ID: ${img.driveFileId}` : img.fileName}</small>{img.width ? <small className="muted" style={{ display: 'block' }}>{img.width} × {img.height} px · {img.fit === 'contain' ? 'contain' : 'cover'}{img.ratio ? ` · ${img.ratio}` : ''}{img.maxWidth ? ` · max ${img.maxWidth}px` : ''}{img.mobileUrl ? ' · mobile image' : ''}</small> : null}</td>
                       <td>{img.page ? where(img).split(' – ').slice(1).join(' – ') : '—'}</td>
                       <td>{img.order}</td>
                       <td><label className="switch"><input type="checkbox" checked={img.isActive} onChange={() => toggle(img)} aria-label={`Published: ${img.title}`} /> {img.isActive ? 'Yes' : 'Hidden'}</label></td>

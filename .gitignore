@@ -8,3 +8,4 @@ dist/
 coverage/
 tests/screenshots/
 .mongo-data/
+backend/uploads/

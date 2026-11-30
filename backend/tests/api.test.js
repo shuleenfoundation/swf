@@ -9,12 +9,17 @@ process.env.JWT_SECRET = 'test-secret-that-is-long-enough-for-testing-purposes-1
 process.env.SUBMIT_RATE_LIMIT_MAX = '1000';
 process.env.LOGIN_RATE_LIMIT_MAX = '1000';
 process.env.BCRYPT_ROUNDS = '4';
+const { default: os } = await import('node:os');
+const { default: nodePath } = await import('node:path');
+const { default: nodeFs } = await import('node:fs');
+process.env.UPLOAD_DIR = nodePath.join(os.tmpdir(), `swf-test-uploads-${process.pid}`);
 
 const { default: request } = await import('supertest');
 const { default: mongoose } = await import('mongoose');
 const { connectDB, disconnectDB } = await import('../config/db.js');
 const { createApp } = await import('../app.js');
-const { Admin, Service, FAQ, SiteImage } = await import('../models/index.js');
+const { Admin, Service, FAQ, SiteImage, PageSection, PageLayout, SeedTracker, WebsiteContent } = await import('../models/index.js');
+const { runSeeder, SEED_STEPS, SEED_VERSION } = await import('../services/seeder.js');
 const { services, faqs, siteImages } = await import('../data/seedData.js');
 
 const app = createApp();
@@ -644,7 +649,8 @@ describe('website images (Google Drive URLs only)', () => {
     assert.equal(res.body.data.driveFileId, ID);
     created = res.body.data;
     const stored = await SiteImage.findById(created._id).lean();
-    assert.deepEqual(Object.keys(stored).sort(), ['__v', '_id', 'alt', 'createdAt', 'description', 'driveFileId', 'isActive', 'order', 'page', 'position', 'section', 'title', 'updatedAt', 'updatedBy', 'url'].sort());
+    assert.deepEqual(Object.keys(stored).sort(), ['__v', '_id', 'align', 'alt', 'createdAt', 'description', 'driveFileId', 'fileName', 'fileSize', 'fit', 'folder', 'isActive', 'maxWidth', 'mimeType', 'mobileUrl', 'order', 'page', 'position', 'ratio', 'section', 'source', 'title', 'updatedAt', 'updatedBy', 'url', 'width', 'height'].sort());
+    assert.equal(stored.source, 'drive');
   });
 
   test('other Drive link formats resolve to the same file (duplicate rejected)', async () => {
@@ -693,9 +699,336 @@ describe('website images (Google Drive URLs only)', () => {
     assert.equal(all.body.data.length, siteImages.length + 1);
   });
 
+  test('every seeded image is fully configured: URL, title, alt, pixel size, display order, display settings', async () => {
+    const { IMAGE_SECTIONS, imageSlotOrder } = await import('../config/constants.js');
+    for (const img of siteImages) {
+      assert.ok(img.title && img.alt.length >= 5, img.driveFileId);
+      assert.ok(img.width > 0 && img.height > 0, `${img.title}: pixel size`);
+      assert.equal(img.order, img.page ? imageSlotOrder(img.page, img.section) : 0, img.title);
+      assert.deepEqual([img.fit, img.align, img.maxWidth, img.ratio, img.mobileUrl], ['cover', 'center', null, null, null]);
+    }
+    // Every photo position on the five main pages that has a photo is in display order.
+    assert.deepEqual(IMAGE_SECTIONS.filter((s) => s.page === 'home').map((s) => imageSlotOrder('home', s.section)), [1, 2]);
+    const pub = (await request(app).get('/api/images')).body.data;
+    const hero = pub.find((i) => i.page === 'home' && i.section === 'hero');
+    assert.deepEqual([hero.width, hero.height, hero.order], [1600, 2133, 1]);
+  });
+
+  test('display settings (fit, alignment, max width, frame ratio, mobile image) are editable and validated', async () => {
+    const res = await request(app).patch(`/api/images/${created._id}`).set('Cookie', editorCookie)
+      .send({ fit: 'contain', align: 'end', maxWidth: '640', ratio: '16 / 9', mobileUrl: `https://drive.google.com/file/d/${ID2}/view` });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.deepEqual([res.body.data.fit, res.body.data.align, res.body.data.maxWidth, res.body.data.ratio, res.body.data.mobileUrl],
+      ['contain', 'end', 640, '16 / 9', `https://drive.google.com/thumbnail?id=${ID2}&sz=w800`]);
+    // Blank values return the position to its designed default.
+    const reset = await request(app).patch(`/api/images/${created._id}`).set('Cookie', editorCookie).send({ maxWidth: '', ratio: '', mobileUrl: '' });
+    assert.deepEqual([reset.body.data.maxWidth, reset.body.data.ratio, reset.body.data.mobileUrl], [null, null, null]);
+    for (const bad of [{ fit: 'stretch' }, { align: 'top' }, { maxWidth: 50 }, { maxWidth: 5000 }, { ratio: 'wide' }, { mobileUrl: 'https://example.com/a.jpg' }, { mobileUrl: 'javascript:alert(1)' }]) {
+      assert.equal((await request(app).patch(`/api/images/${created._id}`).set('Cookie', editorCookie).send(bad)).status, 400, JSON.stringify(bad));
+    }
+  });
+
+  test('changing the Drive file clears the stored pixel size (no stale dimensions)', async () => {
+    await SiteImage.updateOne({ _id: created._id }, { $set: { width: 1600, height: 1200 } });
+    let res = await request(app).patch(`/api/images/${created._id}`).set('Cookie', editorCookie).send({ title: 'Renamed only' });
+    assert.equal(res.body.data.width, 1600, 'unchanged file keeps its size');
+    res = await request(app).patch(`/api/images/${created._id}`).set('Cookie', editorCookie).send({ url: ID2 });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.deepEqual([res.body.data.width, res.body.data.height], [null, null]);
+  });
+
   test('editors cannot delete image records; administrators can', async () => {
     assert.equal((await request(app).delete(`/api/images/${created._id}`).set('Cookie', editorCookie)).status, 403);
     assert.equal((await request(app).delete(`/api/images/${created._id}`).set('Cookie', adminCookie)).status, 200);
     assert.equal((await request(app).delete(`/api/images/${created._id}`).set('Cookie', adminCookie)).status, 404);
+  });
+});
+
+describe('page builder & media library', () => {
+  // Smallest valid PNG (1×1 pixel).
+  const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex');
+  let editor, admin, mediaId, mediaUrl, sectionId;
+
+  before(async () => {
+    await Admin.create({ name: 'Page Editor', email: 'pages@test.local', password: PASSWORD, role: 'editor' });
+    await Admin.create({ name: 'Page Admin', email: 'pages-admin@test.local', password: PASSWORD, role: 'admin' });
+    editor = await login('pages@test.local');
+    admin = await login('pages-admin@test.local');
+  });
+  after(() => nodeFs.rmSync(process.env.UPLOAD_DIR, { recursive: true, force: true }));
+
+  const pub = async (page) => (await request(app).get(`/api/pages/${page}`)).body.data.entries;
+  const section = (over = {}) => ({ layout: 'image-text', title: 'Our community days', description: 'Monthly gatherings for senior citizens.\n\nEveryone is welcome.', ...over });
+
+  test('an untouched page returns its built-in sections in default order', async () => {
+    const entries = await pub('home');
+    assert.deepEqual(entries.map((e) => e.key), ['hero', 'intro', 'purpose', 'focus', 'services', 'why', 'vision', 'join']);
+    assert.equal((await request(app).get('/api/pages/unknown')).status, 404);
+  });
+
+  test('page builder APIs require a signed-in content role', async () => {
+    assert.equal((await request(app).get('/api/cms/pages')).status, 401);
+    assert.equal((await request(app).post('/api/cms/sections').send({ page: 'home', content: section() })).status, 401);
+    assert.equal((await request(app).post('/api/cms/media/upload').set('Content-Type', 'image/png').send(PNG)).status, 401);
+  });
+
+  test('upload: real PNG accepted, stored on disk and served; only metadata in MongoDB', async () => {
+    const res = await request(app).post('/api/cms/media/upload?folder=Events&alt=A%20test%20image').set('Cookie', editor)
+      .set('Content-Type', 'image/png').set('X-File-Name', encodeURIComponent('community-day.png')).send(PNG);
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    mediaId = res.body.data._id; mediaUrl = res.body.data.url;
+    assert.match(mediaUrl, /^\/api\/uploads\/[a-f0-9]{32}\.png$/);
+    assert.equal(res.body.data.title, 'community day');
+    assert.equal(res.body.data.folder, 'Events');
+    assert.equal(res.body.data.fileSize, PNG.length);
+    const file = await request(app).get(mediaUrl);
+    assert.equal(file.status, 200);
+    assert.match(file.headers['content-type'], /image\/png/);
+    assert.equal(file.headers['x-content-type-options'], 'nosniff');
+    const doc = await SiteImage.findById(mediaId).lean();
+    assert.equal(Object.values(doc).some((v) => Buffer.isBuffer(v) || (typeof v === 'string' && v.length > 600)), false);
+  });
+
+  test('upload: wrong bytes, unsupported types and oversized files are rejected', async () => {
+    const fake = await request(app).post('/api/cms/media/upload').set('Cookie', editor).set('Content-Type', 'image/png').send(Buffer.from('<svg onload=alert(1)>'));
+    assert.equal(fake.status, 400);
+    const svg = await request(app).post('/api/cms/media/upload').set('Cookie', editor).set('Content-Type', 'image/svg+xml').send(Buffer.from('<svg/>'));
+    assert.equal(svg.status, 400);
+    const big = await request(app).post('/api/cms/media/upload').set('Cookie', editor).set('Content-Type', 'image/png').send(Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)]));
+    assert.equal(big.status, 413);
+    assert.match(big.body.error.message, /5 MB/);
+  });
+
+  test('section validation blocks unsafe links, bad colours and empty sections', async () => {
+    const post = (content) => request(app).post('/api/cms/sections').set('Cookie', editor).send({ page: 'home', content });
+    assert.equal((await post(section({ buttons: [{ text: 'Go', url: 'javascript:alert(1)' }] }))).status, 400);
+    assert.equal((await post(section({ backgroundColor: 'red' }))).status, 400);
+    assert.equal((await post({ layout: 'video', title: 'Film' })).status, 400);
+    assert.equal((await post({ layout: 'cards' })).status, 400);
+    assert.equal((await post(section({ images: ['0123456789abcdef01234567'] }))).status, 400);
+    assert.equal((await request(app).post('/api/cms/sections').set('Cookie', editor).send({ page: 'blog', content: section() })).status, 400);
+  });
+
+  test('a new section is a draft: hidden publicly, visible in preview', async () => {
+    const res = await request(app).post('/api/cms/sections').set('Cookie', editor)
+      .send({ page: 'home', content: section({ images: [mediaId], buttons: [{ text: 'Volunteer', url: '/get-involved#volunteer-form' }], backgroundColor: '#163528', textColor: '#faf7f0' }) });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    sectionId = res.body.data.id;
+    assert.equal((await pub('home')).some((e) => e.kind === 'section'), false);
+    const preview = await request(app).get('/api/cms/pages/home/preview').set('Cookie', editor);
+    const s = preview.body.data.entries.find((e) => e.id === sectionId);
+    assert.equal(s.content.title, 'Our community days');
+    assert.equal(s.content.images[0].url, mediaUrl);
+    const state = await request(app).get('/api/cms/pages/home').set('Cookie', editor);
+    assert.equal(state.body.data.hasDraftChanges, true);
+    assert.equal(state.body.data.sections[0].status, 'unpublished');
+  });
+
+  test('publishing makes the section live with resolved image URL', async () => {
+    assert.equal((await request(app).post('/api/cms/pages/home/publish').set('Cookie', editor)).status, 200);
+    const s = (await pub('home')).find((e) => e.id === sectionId);
+    assert.ok(s, 'section not public');
+    assert.equal(s.content.images[0].url, mediaUrl);
+    assert.equal(s.content.images[0].alt, 'A test image');
+    assert.equal(s.content.buttons[0].url, '/get-involved#volunteer-form');
+    assert.equal((await request(app).get('/api/cms/pages/home').set('Cookie', editor)).body.data.hasDraftChanges, false);
+  });
+
+  test('editing a live section changes only the draft until the next publish', async () => {
+    const res = await request(app).patch(`/api/cms/sections/${sectionId}`).set('Cookie', editor).send({ content: section({ title: 'Community days 2027', images: [mediaId] }) });
+    assert.equal(res.status, 200);
+    assert.equal((await pub('home')).find((e) => e.id === sectionId).content.title, 'Our community days');
+    await request(app).post('/api/cms/pages/home/publish').set('Cookie', editor);
+    assert.equal((await pub('home')).find((e) => e.id === sectionId).content.title, 'Community days 2027');
+  });
+
+  test('layout: reorder and hide sections (draft first); the hero stays pinned first', async () => {
+    const entries = [
+      { kind: 'builtin', key: 'intro' }, { kind: 'section', section: sectionId }, { kind: 'builtin', key: 'purpose', visible: false },
+      { kind: 'builtin', key: 'focus' }, { kind: 'builtin', key: 'services' }, { kind: 'builtin', key: 'why' }, { kind: 'builtin', key: 'vision' },
+      { kind: 'builtin', key: 'join' }, { kind: 'builtin', key: 'hero', visible: false }, { kind: 'section', section: '0123456789abcdef01234567' },
+    ];
+    const res = await request(app).put('/api/cms/pages/home/layout').set('Cookie', editor).send({ entries });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.data.entries.slice(0, 3).map((e) => e.key || 'section'), ['hero', 'intro', 'section']);
+    assert.equal(res.body.data.entries.find((e) => e.key === 'hero').visible, true);
+    assert.equal(res.body.data.entries.length, 9, 'unknown section dropped');
+    assert.ok((await pub('home')).some((e) => e.key === 'purpose'), 'draft leaked to public');
+    await request(app).post('/api/cms/pages/home/publish').set('Cookie', editor);
+    const live = await pub('home');
+    assert.deepEqual(live.slice(0, 3).map((e) => e.key || e.id), ['hero', 'intro', sectionId]);
+    assert.equal(live.some((e) => e.key === 'purpose'), false);
+  });
+
+  test('saving a layout that omits an existing section keeps that section (appended)', async () => {
+    const extra = await request(app).post('/api/cms/sections').set('Cookie', editor).send({ page: 'about', content: section({ title: 'Kept section' }) });
+    const res = await request(app).put('/api/cms/pages/about/layout').set('Cookie', editor).send({ entries: [{ kind: 'builtin', key: 'intro' }] });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.entries.at(-1).section, extra.body.data.id);
+    assert.equal((await request(app).delete(`/api/cms/sections/${extra.body.data.id}`).set('Cookie', admin)).status, 200);
+  });
+
+  test('adding several sections keeps all of them (none dropped from the layout)', async () => {
+    const ids = [];
+    for (const title of ['First of two', 'Second of two']) {
+      const r = await request(app).post('/api/cms/sections').set('Cookie', editor).send({ page: 'contact', content: section({ title }) });
+      ids.push(r.body.data.id);
+    }
+    const state = await request(app).get('/api/cms/pages/contact').set('Cookie', editor);
+    assert.deepEqual(state.body.data.entries.filter((e) => e.kind === 'section').map((e) => e.section), ids);
+    await request(app).post('/api/cms/pages/contact/publish').set('Cookie', editor);
+    assert.deepEqual((await pub('contact')).filter((e) => e.kind === 'section').map((e) => e.id), ids);
+    for (const id of ids) await request(app).delete(`/api/cms/sections/${id}`).set('Cookie', admin);
+  });
+
+  test('replacing an uploaded file keeps the same media id', async () => {
+    const res = await request(app).put(`/api/cms/media/${mediaId}/file`).set('Cookie', editor).set('Content-Type', 'image/png').send(PNG);
+    assert.equal(res.status, 200);
+    assert.notEqual(res.body.data.url, mediaUrl);
+    assert.equal((await request(app).get(mediaUrl)).status, 404, 'old file removed');
+    mediaUrl = res.body.data.url;
+    assert.equal((await pub('home')).find((e) => e.id === sectionId).content.images[0].url, mediaUrl);
+  });
+
+  test('images used by a section cannot be deleted; editors cannot delete sections', async () => {
+    const del = await request(app).delete(`/api/images/${mediaId}`).set('Cookie', admin);
+    assert.equal(del.status, 409);
+    assert.match(del.body.error.message, /used in 1 page section/);
+    assert.equal((await request(app).delete(`/api/cms/sections/${sectionId}`).set('Cookie', editor)).status, 403);
+    assert.equal((await request(app).delete(`/api/cms/sections/${sectionId}`).set('Cookie', admin)).status, 200);
+    assert.equal((await pub('home')).some((e) => e.kind === 'section'), false, 'deleted section still live');
+    assert.equal((await request(app).delete(`/api/images/${mediaId}`).set('Cookie', admin)).status, 200);
+    assert.equal((await request(app).get(mediaUrl)).status, 404, 'file not removed');
+    assert.equal(await PageSection.countDocuments(), 0);
+    assert.ok(await PageLayout.findOne({ page: 'home' }));
+  });
+});
+
+describe('database seeder (first deployment)', () => {
+  const quiet = { info() {}, warn() {}, error() {} };
+  let editor;
+  const counts = async () => ({
+    layouts: await PageLayout.countDocuments(), builtins: await PageSection.countDocuments({ key: mongoose.trusted({ $type: 'string' }) }),
+    services: await Service.countDocuments(), faqs: await FAQ.countDocuments(), content: await WebsiteContent.countDocuments(), images: await SiteImage.countDocuments(),
+  });
+
+  before(async () => {
+    await PageLayout.deleteMany({}); await PageSection.deleteMany({}); await SeedTracker.deleteMany({});
+    await PageSection.syncIndexes(); await SeedTracker.syncIndexes();
+    await Admin.create({ name: 'Seed Editor', email: 'seed@test.local', password: PASSWORD, role: 'editor' });
+    editor = await login('seed@test.local');
+  });
+
+  test('backend seed content is identical to the website defaults (no drift)', async () => {
+    const { SECTION_DEFAULTS } = await import('../../frontend/src/content/sectionDefaults.js');
+    const { PAGE_SECTION_SEED } = await import('../data/pageSeed.js');
+    assert.deepEqual(PAGE_SECTION_SEED, JSON.parse(JSON.stringify(SECTION_DEFAULTS)));
+  });
+
+  test('first run seeds every page layout and built-in section; existing content is not duplicated', async () => {
+    const before = await counts();
+    const r = await runSeeder({ log: quiet });
+    assert.equal(r.status, 'completed');
+    assert.equal(r.version, SEED_VERSION);
+    const after = await counts();
+    assert.equal(after.layouts, 5);
+    assert.equal(after.builtins, 27);
+    for (const k of ['services', 'faqs', 'images']) assert.equal(after[k], before[k], `${k} duplicated`);
+    const t = await SeedTracker.findOne({ key: 'website' }).lean();
+    assert.equal(t.status, 'completed');
+    assert.deepEqual(t.steps.map((s) => s.name), SEED_STEPS.map((s) => s.name));
+    const home = await PageLayout.findOne({ page: 'home' }).lean();
+    assert.deepEqual(home.published.map((e) => e.key), ['hero', 'intro', 'purpose', 'focus', 'services', 'why', 'vision', 'join']);
+  });
+
+  test('later start-ups do nothing (no duplicates)', async () => {
+    const before = await counts();
+    assert.equal((await runSeeder({ log: quiet })).status, 'up-to-date');
+    assert.equal((await runSeeder({ all: true, log: quiet })).inserted, 0);
+    assert.deepEqual(await counts(), before);
+  });
+
+  test('seeded sections are served with positions and fields; admin sees them', async () => {
+    const res = await request(app).get('/api/pages/services');
+    assert.deepEqual(res.body.data.entries.map((e) => [e.position, e.key]), [[1, 'banner'], [2, 'categories'], [3, 'cta']]);
+    assert.equal(res.body.data.entries[0].fields.title, 'Holistic Care and Support for Senior Citizens');
+    const admin = await request(app).get('/api/cms/pages/home').set('Cookie', editor);
+    const hero = admin.body.data.builtins.find((b) => b.key === 'hero');
+    assert.equal(hero.status, 'published');
+    assert.equal(hero.values.buttons[0].url, '/our-services');
+  });
+
+  test('admin edits stay draft until published, and survive re-seeding', async () => {
+    const edit = await request(app).patch('/api/cms/pages/home/builtins/join').set('Cookie', editor).send({ fields: { title: 'Edited by admin' } });
+    assert.equal(edit.status, 200, JSON.stringify(edit.body));
+    let live = (await request(app).get('/api/pages/home')).body.data.entries.find((e) => e.key === 'join');
+    assert.notEqual(live.fields.title, 'Edited by admin');
+    await request(app).post('/api/cms/pages/home/publish').set('Cookie', editor);
+    live = (await request(app).get('/api/pages/home')).body.data.entries.find((e) => e.key === 'join');
+    assert.equal(live.fields.title, 'Edited by admin');
+    assert.equal(live.fields.buttons.length, 3, 'unedited fields kept');
+    await runSeeder({ all: true, log: quiet }); // e.g. a redeploy or `npm run seed`
+    const doc = await PageSection.findOne({ page: 'home', key: 'join' }).lean();
+    assert.equal(doc.fieldsPublished.title, 'Edited by admin');
+  });
+
+  test('built-in fields are validated; built-in sections cannot be deleted', async () => {
+    assert.equal((await request(app).patch('/api/cms/pages/home/builtins/join').set('Cookie', editor).send({ fields: { buttons: [{ text: 'x', url: 'javascript:alert(1)' }] } })).status, 400);
+    assert.equal((await request(app).patch('/api/cms/pages/home/builtins/nope').set('Cookie', editor).send({ fields: {} })).status, 404);
+    const doc = await PageSection.findOne({ page: 'home', key: 'hero' }).lean();
+    const adminCookie = await login('pages-admin@test.local');
+    assert.equal((await request(app).delete(`/api/cms/sections/${doc._id}`).set('Cookie', adminCookie)).status, 400);
+  });
+
+  test('image-details step fills pixel size and order only on untouched seeded images', async () => {
+    const HERO = '1crLKfoktJHRK8lWOqQJhcN4AsPJ4nwH8';
+    const DONATE = '1ycqx4e0cV1S6oQnf4pOW2Rljmh1-anr0';
+    const adminId = (await Admin.findOne({ email: 'seed@test.local' }).lean())._id;
+    // As in a database seeded before this step existed: no size, order 0. The donate photo was edited by an admin.
+    await SiteImage.updateMany({ driveFileId: mongoose.trusted({ $in: [HERO, DONATE] }) }, { $set: { width: null, height: null, order: 0 } });
+    await SiteImage.updateOne({ driveFileId: DONATE }, { $set: { updatedBy: adminId, alt: 'Alt written by an admin' } });
+    await SeedTracker.updateOne({ key: 'website' }, { $set: { version: 3 } });
+    const r = await runSeeder({ log: quiet });
+    assert.equal(r.status, 'completed');
+    const hero = await SiteImage.findOne({ driveFileId: HERO }).lean();
+    const donate = await SiteImage.findOne({ driveFileId: DONATE }).lean();
+    assert.deepEqual([hero.width, hero.height, hero.order], [1600, 2133, 1]);
+    assert.deepEqual([donate.width, donate.order, donate.alt], [1600, 0, 'Alt written by an admin'], 'admin-edited order/alt kept');
+    assert.equal((await runSeeder({ all: true, log: quiet })).inserted, 0, 're-running changes nothing');
+  });
+
+  test('a photo position already used by an admin image does not break seeding; the admin image stays live', async () => {
+    const HERO = '1crLKfoktJHRK8lWOqQJhcN4AsPJ4nwH8';
+    const OWN = '1AdminOwnHeroPhoto_regression01';
+    await SiteImage.deleteOne({ driveFileId: HERO }); // e.g. the admin removed the seeded hero photo…
+    await SiteImage.create({ url: `https://drive.google.com/thumbnail?id=${OWN}&sz=w1600`, driveFileId: OWN, title: 'Admin hero', alt: 'Hero photo chosen by an admin', page: 'home', section: 'hero' });
+    const r = await runSeeder({ all: true, log: quiet }); // …then the seed is re-run (e.g. `npm run seed`)
+    assert.equal(r.status, 'completed');
+    const live = await SiteImage.find({ page: 'home', section: 'hero', isActive: true }).lean();
+    assert.deepEqual(live.map((i) => i.driveFileId), [OWN]);
+    const seeded = await SiteImage.findOne({ driveFileId: HERO }).lean();
+    assert.equal(seeded.isActive, false, 'seeded photo kept unpublished in the library');
+    await SiteImage.deleteOne({ driveFileId: OWN });
+    await SiteImage.updateOne({ driveFileId: HERO }, { $set: { isActive: true } });
+  });
+
+  test('two instances starting at the same time seed exactly once', async () => {
+    await PageLayout.deleteMany({}); await PageSection.deleteMany({ key: mongoose.trusted({ $type: 'string' }) }); await SeedTracker.deleteMany({});
+    const results = await Promise.all([runSeeder({ log: quiet }), runSeeder({ log: quiet }), runSeeder({ log: quiet })]);
+    assert.equal(results.filter((r) => r.status === 'completed').length, 1, JSON.stringify(results));
+    const c = await counts();
+    assert.equal(c.layouts, 5);
+    assert.equal(c.builtins, 27);
+  });
+
+  test('an existing (admin-arranged) layout is preserved; a newer seed version runs only the new step', async () => {
+    await PageLayout.updateOne({ page: 'about' }, { $set: { published: [{ kind: 'builtin', key: 'banner', visible: true }, { kind: 'builtin', key: 'cta', visible: false }] } });
+    await SeedTracker.updateOne({ key: 'website' }, { $set: { version: 2 } });
+    const r = await runSeeder({ log: quiet });
+    assert.equal(r.status, 'completed');
+    const t = await SeedTracker.findOne({ key: 'website' }).lean();
+    assert.deepEqual(t.steps.slice(-2).map((x) => x.name), ['image-display', 'image-details']);
+    const about = await PageLayout.findOne({ page: 'about' }).lean();
+    assert.equal(about.published.find((e) => e.key === 'cta').visible, false, 'admin layout overwritten');
   });
 });

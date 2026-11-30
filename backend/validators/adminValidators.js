@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ROLES, SERVICE_CATEGORY_KEYS, IMAGE_PAGE_KEYS } from '../config/constants.js';
+import { ROLES, SERVICE_CATEGORY_KEYS, IMAGE_PAGE_KEYS, IMAGE_FITS, IMAGE_ALIGNS } from '../config/constants.js';
 import { extractDriveFileId, driveImageUrl } from '../utils/driveImage.js';
 import { text, optionalText, email, personName } from './common.js';
 
@@ -67,6 +67,24 @@ const section = z.preprocess((v) => (v === '' ? null : v), z.string().trim().reg
 const position = z.string().trim().regex(/^\d{1,3}% \d{1,3}%$/, { error: 'Use the format "50% 50%".' });
 const order = z.coerce.number().int().min(0).max(1000);
 const flatten = ({ url, ...rest }) => (url ? { ...rest, url: url.url, driveFileId: url.driveFileId } : rest);
+// Display settings: empty = the position's designed default.
+const blankToNull = (v) => (v === '' || v === undefined ? null : v);
+const fit = z.enum(IMAGE_FITS, { error: 'Choose cover or contain.' });
+const align = z.enum(IMAGE_ALIGNS, { error: 'Choose left, centre or right.' });
+const maxWidth = z.preprocess(blankToNull, z.coerce.number().int({ error: 'Enter a whole number of pixels.' }).min(120, { error: 'Use at least 120 px.' }).max(2000, { error: 'Use at most 2000 px.' }).nullable());
+const ratio = z.preprocess(blankToNull, z.string().trim().regex(/^\d{1,2} \/ \d{1,2}$/, { error: 'Use the format "4 / 3".' }).nullable());
+const UPLOAD_URL = /^\/api\/uploads\/[a-f0-9]{32}\.(jpg|png|webp)$/;
+// Optional smaller-screen image: a Drive link (normalised like the main image) or a Media Library upload URL.
+const mobileUrl = z.preprocess(
+  (v) => (typeof v === 'string' && !v.trim() ? null : v),
+  z.string().trim().max(500).transform((v, ctx) => {
+    if (UPLOAD_URL.test(v)) return v;
+    const id = extractDriveFileId(v);
+    if (id) return driveImageUrl(id, 800);
+    ctx.addIssue({ code: 'custom', message: 'Paste a Google Drive file link or a Media Library image URL.' });
+    return z.NEVER;
+  }).nullable()
+);
 
 export const siteImageSchema = z
   .object({
@@ -74,11 +92,17 @@ export const siteImageSchema = z
     title: text(2, 120, 'Title'),
     alt: text(5, 250, 'Alt text'),
     description: optionalText(600, 'Description').default(''),
+    folder: optionalText(40, 'Folder').default('General'),
     page: page.default(null),
     section: section.default(null),
     position: position.default('50% 50%'),
     order: order.default(0),
     isActive: z.boolean().default(true),
+    fit: fit.default('cover'),
+    align: align.default('center'),
+    maxWidth: maxWidth.default(null),
+    ratio: ratio.default(null),
+    mobileUrl: mobileUrl.default(null),
   })
   .transform(flatten);
 export const siteImageUpdateSchema = z
@@ -87,11 +111,17 @@ export const siteImageUpdateSchema = z
     title: text(2, 120, 'Title').optional(),
     alt: text(5, 250, 'Alt text').optional(),
     description: optionalText(600, 'Description').optional(),
+    folder: optionalText(40, 'Folder').optional(),
     page: page.optional(),
     section: section.optional(),
     position: position.optional(),
     order: order.optional(),
     isActive: z.boolean().optional(),
+    fit: fit.optional(),
+    align: align.optional(),
+    maxWidth: maxWidth.optional(),
+    ratio: ratio.optional(),
+    mobileUrl: mobileUrl.optional(),
   })
   .transform(flatten);
 

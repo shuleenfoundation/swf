@@ -12,6 +12,9 @@ export default function Modal({ title, onClose, children, footer, wide = false }
     const el = ref.current;
     (el.querySelector('[data-autofocus]') || el.querySelector('input, select, textarea, button'))?.focus();
     const onKey = (e) => {
+      // With stacked dialogs (e.g. image picker over the section editor) only the topmost one reacts.
+      const open = document.querySelectorAll('.modal');
+      if (open.length > 1 && open[open.length - 1] !== el) return;
       if (e.key === 'Escape') closeRef.current();
       if (e.key === 'Tab') {
         const f = [...el.querySelectorAll('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])')];

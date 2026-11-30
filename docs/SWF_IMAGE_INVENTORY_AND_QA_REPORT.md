@@ -304,3 +304,63 @@ Library (not placed): 6 distribution photos.
 1. **Caregiving video frames:** confirm they show foundation activities (the uniforms match the Shulin business's ad) and that the patients have consented. Then publish them in Admin → Website Images. Note that 3 of the 6 are low-resolution (356×640).
 2. **Genuine photos** of health camps, eye screening, telehealth, palliative care, workshops, intergenerational activities and self-help groups. Add them to the Drive folder, then add them in Admin → Website Images.
 3. **Deployment:** after this branch is deployed, run `npm run seed` on that database (it only inserts missing image records) and unpublish Mental Health in Admin → Services on staging.
+
+---
+
+# Update: Drive images, three themes and layout (branch `feature/swf-drive-images-and-layout`)
+
+## Review
+
+* **Drive folder** re-checked: unchanged, with 50 files (36 images and 14 videos) and no subfolders. Every file was inspected earlier (see the inventory above). For this update, each candidate was also previewed at its exact on-page crop (16:10) at several focal points before being chosen.
+* **Pages reviewed:**
+  * Home, About Us, Our Services, Healthcare, Agecare & Livelihoods, Awareness & Advocacy, Get Involved and Contact Us
+  * Privacy Policy, Terms and Disclaimer
+  * All 18 service detail pages
+* **Existing image management** (Admin → Website Images, the `SiteImage` collection and `/api/images`) already covers this brief: add a Drive link, preview, page and section, title, alt text, edit or replace, publish/hide, and delete. So it was reused, not duplicated.
+
+## The three themes
+
+The three themes already exist on the site as the captions of the three main designed photo panels. They were filled with genuine photos where one exists, and no duplicate sections were added.
+
+| Theme | Page › section | Image |
+|---|---|---|
+| **Accessible and Compassionate Care** | Healthcare › Our Healthcare Approach | Video still VID-20261119-WA0018 (720×1280): a caregiver attending an elderly woman. Focal point 50% 70%. |
+| **Respected, Protected, Included** | Awareness & Advocacy › Our Goal | IMG-20261129-WA0050: two volunteers with an elderly man and his family |
+| **Mutual Support and Savings** | Agecare › Elder Self-Help Groups | IMG-20261129-WA0055: volunteers standing together with an elderly man, women and children from a farm-worker community. Focal point 50% 45%. This is the closest available photo: the folder has no image of a self-help or savings group, so the alt text describes only what is shown. Added at the owner's request. |
+
+## Service pages
+
+Images were added only where a photo genuinely explains the service, with no repeated images:
+
+| Service page | Image |
+|---|---|
+| Mobility Aids | VID-20261119-WA0020 still: an elderly woman walking with a walker, a caregiver beside her |
+| Caregiving Support | VID-20261119-WA0019 still: a caregiver helping an elderly woman at home |
+| Disaster Management | IMG-20261129-WA0036: volunteers with a family at a relief blanket distribution. The foundation confirmed this was relief work. |
+| Support a Senior Citizen | IMG-20261129-WA0049 (unchanged) |
+
+No image was added to:
+* **Primary Healthcare and Palliative Care:** the only matching stills are 356×640 and too low-resolution to display well.
+* **Vision, Telehealth, Senior Care Homes, Elder Helpline, Active Ageing, Physiocare, Elder Help Desk, Self-Help Groups, and the four Awareness services:** no photo shows these activities. Their pages already explain the service clearly in text.
+
+The site has no separate "Livelihood Support" or "Senior Citizens' Rights" service pages. These are covered by Elder Self-Help Groups and by Policy Advocacy and the Awareness page.
+
+## Layout fixes
+
+* **Photo alignment (site-wide).** Photos are rendered in `<figure>` elements, which kept the browser's default 40 px side margins. So every photo was inset from its text column, and on mobile shrank to about 270 px instead of the full 350 px column, unlike the designed panels in the same positions. `figure.photo { margin: 0 }` fixes this. Photos now align with the text column on every page (measured before and after).
+* **Home › What We Do.** At the owner's request, the "Explore all our services" card now uses exactly the same card design as the six focus cards. That means a white card with an icon badge, "All" in the number position, the same heading and text styles, a "View services" arrow link and the same hover. Its text and `/our-services` link are unchanged.
+
+No other design, content, navigation or footer changes were made.
+
+## MongoDB
+
+* Same `siteimages` model: URL, Drive file ID and metadata only. There are no binaries or base64, and `/api/images` exposes published, placed records only.
+* **Local database changes**, made through the admin API: 5 records placed and published (the two theme images and three service images). Together with the Mutual Support image, that's 13 published images (4 in the library, 3 unpublished stills). Nothing was deleted.
+* **Note on Mobility Aids:** the local service record has an empty activities list, from an admin CMS edit made on 28 Nov. Staging still has its 4 activities. This was left unchanged.
+* `npm run seed` refreshes Mongoose's `updatedAt` timestamp on existing records that it doesn't otherwise change. That is existing seed behaviour, and no content was changed.
+
+## Staging
+
+* The only staging address recorded in the project is the API, `https://swf-ht3s.onrender.com` (from `frontend/vercel.json`). The Vercel frontend URL isn't recorded in the repository.
+* **Read-only checks:** health OK, 19 services, 5 FAQs, content and donation settings OK. `/api/images` returns 404 because this work isn't deployed. Mental Health is still published on staging.
+* **Not tested:** admin login and staging writes, because no staging admin credentials or write authorisation were provided.

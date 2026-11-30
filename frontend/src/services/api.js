@@ -17,7 +17,7 @@ export class ApiError extends Error {
 let onUnauthorized = null;
 export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
 
-export async function request(path, { method = 'GET', body, query, signal } = {}) {
+export async function request(path, { method = 'GET', body, query, signal, headers: extra } = {}) {
   const qs = query
     ? '?' + new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString()
     : '';
@@ -26,8 +26,11 @@ export async function request(path, { method = 'GET', body, query, signal } = {}
     res = await fetch(`${BASE}${path}${qs === '?' ? '' : qs}`, {
       method,
       credentials: 'include',
-      headers: body ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
-      body: body ? JSON.stringify(body) : undefined,
+      // A File/Blob body (media uploads) is sent as-is with its own type; anything else as JSON.
+      headers: body instanceof Blob
+        ? { 'Content-Type': body.type, Accept: 'application/json', ...extra }
+        : body ? { 'Content-Type': 'application/json', Accept: 'application/json', ...extra } : { Accept: 'application/json', ...extra },
+      body: body instanceof Blob ? body : body ? JSON.stringify(body) : undefined,
       signal,
     });
   } catch (err) {
@@ -57,5 +60,7 @@ export const api = {
   patch: (path, body, opts) => request(path, { ...opts, method: 'PATCH', body }),
   put: (path, body, opts) => request(path, { ...opts, method: 'PUT', body }),
   del: (path, opts) => request(path, { ...opts, method: 'DELETE' }),
+  /** Uploads one image file (raw body); `query` carries title/alt/folder. */
+  upload: (path, file, { method = 'POST', query } = {}) => request(path, { method, body: file, query, headers: { 'X-File-Name': encodeURIComponent(file.name || 'image') } }),
   url: (path, query) => `${BASE}${path}${query ? '?' + new URLSearchParams(Object.entries(query).filter(([, v]) => v)).toString() : ''}`,
 };
