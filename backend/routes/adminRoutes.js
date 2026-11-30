@@ -29,6 +29,7 @@ r.get('/meta', (_req, res) =>
     programmePreferences: constants.PROGRAMME_PREFERENCES,
     donationStatuses: constants.DONATION_STATUSES,
     serviceCategories: constants.SERVICE_CATEGORIES,
+    imageSlots: constants.IMAGE_SLOTS,
     paymentMethods: constants.PAYMENT_METHODS,
     paymentStatuses: constants.PAYMENT_STATUSES,
     bankAccountTypes: constants.BANK_ACCOUNT_TYPES,

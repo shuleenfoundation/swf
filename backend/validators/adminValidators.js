@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { ROLES, SERVICE_CATEGORY_KEYS } from '../config/constants.js';
+import { ROLES, SERVICE_CATEGORY_KEYS, IMAGE_SLOT_KEYS } from '../config/constants.js';
+import { normaliseImageSource } from '../utils/driveImage.js';
 import { text, optionalText, email, personName } from './common.js';
 
 export const strongPassword = z
@@ -46,6 +47,39 @@ export const serviceSchema = z.object({
   isActive: z.boolean().default(true),
 });
 export const serviceUpdateSchema = serviceSchema.partial();
+
+// ---- Website images: a Google Drive link / file ID (normalised to an embeddable URL) or an https image URL ----
+const imageSource = z
+  .string({ error: 'Image URL or Google Drive link is required.' })
+  .trim()
+  .min(1, { error: 'Image URL or Google Drive link is required.' })
+  .max(500)
+  .transform((v) => normaliseImageSource(v))
+  .refine((v) => /^https:\/\/[^\s"'<>]+$/.test(v.url), { error: 'Please enter a Google Drive link or file ID, or a valid https:// image URL.' });
+export const siteImageSchema = z
+  .object({
+    url: imageSource,
+    title: text(2, 120, 'Title'),
+    alt: text(5, 250, 'Alt text'),
+    description: optionalText(600, 'Description').default(''),
+    slot: z.preprocess((v) => (v === '' || v === undefined ? null : v), z.enum(IMAGE_SLOT_KEYS, { error: 'Please choose a valid page section.' }).nullable()).default(null),
+    position: z.string().trim().regex(/^\d{1,3}% \d{1,3}%$/, { error: 'Use the format "50% 50%".' }).default('50% 50%'),
+    order: z.coerce.number().int().min(0).max(1000).default(0),
+    isActive: z.boolean().default(true),
+  })
+  .transform(({ url, ...rest }) => ({ ...rest, url: url.url, driveFileId: url.driveFileId }));
+export const siteImageUpdateSchema = z
+  .object({
+    url: imageSource.optional(),
+    title: text(2, 120, 'Title').optional(),
+    alt: text(5, 250, 'Alt text').optional(),
+    description: optionalText(600, 'Description').optional(),
+    slot: z.preprocess((v) => (v === '' ? null : v), z.enum(IMAGE_SLOT_KEYS, { error: 'Please choose a valid page section.' }).nullable()).optional(),
+    position: z.string().trim().regex(/^\d{1,3}% \d{1,3}%$/, { error: 'Use the format "50% 50%".' }).optional(),
+    order: z.coerce.number().int().min(0).max(1000).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .transform(({ url, ...rest }) => (url ? { ...rest, url: url.url, driveFileId: url.driveFileId } : rest));
 
 export const faqSchema = z.object({
   question: text(5, 300, 'Question'),

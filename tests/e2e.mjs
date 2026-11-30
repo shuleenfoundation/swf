@@ -128,11 +128,11 @@ for (const [p, re] of PAGES) {
   });
 }
 
-await step('services page lists all 19 services in 4 categories from the API', async () => {
+await step('services page lists all 18 published services in 4 categories from the API', async () => {
   await go('/our-services');
   await page.waitForSelector('#healthcare article');
   const n = await page.$$eval('article[id]', (a) => a.length);
-  assert(n === 19, `found ${n} services`);
+  assert(n === 18, `found ${n} services`);
   for (const id of ['healthcare', 'agecare', 'livelihoods', 'awareness']) assert(await page.$(`#${id}`), `missing #${id}`);
 });
 

@@ -14,7 +14,7 @@ import { notFound, errorHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import { enquiryRoutes, volunteerRoutes, donationRoutes, donationPaymentRoutes, donationSettingsPublicRoutes } from './routes/submissionRoutes.js';
-import { serviceRoutes, faqRoutes, contentRoutes } from './routes/contentRoutes.js';
+import { serviceRoutes, faqRoutes, contentRoutes, imageRoutes } from './routes/contentRoutes.js';
 import { ok } from './utils/respond.js';
 import * as constants from './config/constants.js';
 
@@ -87,6 +87,7 @@ export function createApp() {
   app.use('/api/services', serviceRoutes);
   app.use('/api/faqs', faqRoutes);
   app.use('/api/content', contentRoutes);
+  app.use('/api/images', imageRoutes);
   app.use('/api', notFound);
 
   // Optional: serve the built React app from the same origin (single-server deployment).

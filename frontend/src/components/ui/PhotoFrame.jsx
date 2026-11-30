@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import Icon from './Icon.jsx';
+import { useSiteImages } from '../../context/SiteImagesContext.jsx';
 
-// Any image placed in src/assets/images is bundled (hashed, cache-friendly) and picked up by slot name,
-// e.g. src/assets/images/hero.jpg fills the slot "hero". When no photo exists, a designed panel is shown.
+// A slot is filled, in order of preference, by:
+//   1. the image published for it in the CMS (Admin → Images; URLs point at Google Drive),
+//   2. a bundled file in src/assets/images named after the slot, e.g. hero.jpg,
+//   3. otherwise – or if the image fails to load – a designed placeholder panel.
 const files = import.meta.glob('../../assets/images/*.{jpg,jpeg,png,webp,avif}', { eager: true, import: 'default' });
 const bySlot = {};
 for (const [path, url] of Object.entries(files)) {
@@ -12,12 +16,23 @@ for (const [path, url] of Object.entries(files)) {
 export const hasPhoto = (slot) => Boolean(bySlot[slot]);
 
 export default function PhotoFrame({ slot, alt, icon = 'heart-handshake', caption, tone = 'green', ratio, priority = false, className = '' }) {
-  const src = bySlot[slot];
+  const cms = useSiteImages().bySlot[slot];
+  const src = cms?.url || bySlot[slot];
+  const [failed, setFailed] = useState(null);
   const style = ratio ? { '--ratio': ratio } : undefined;
-  if (src) {
+  if (src && failed !== src) {
     return (
       <figure className={`photo ${className}`} style={style}>
-        <img src={src} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" fetchPriority={priority ? 'high' : 'auto'} />
+        <img
+          src={src}
+          alt={cms?.alt || alt}
+          style={cms?.position ? { objectPosition: cms.position } : undefined}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+          fetchPriority={priority ? 'high' : 'auto'}
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(src)}
+        />
       </figure>
     );
   }

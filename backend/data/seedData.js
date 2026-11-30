@@ -56,14 +56,15 @@ export const services = [
       'Spectacles and vision correction support.',
       'Eye health awareness.',
     ]),
-  s('healthcare', 3, 'mental-health-and-emotional-well-being', 'Mental Health and Emotional Well-Being', 'brain',
+  // Unpublished: Mental Health is intentionally excluded from the public website (kept as an inactive CMS record).
+  { ...s('healthcare', 3, 'mental-health-and-emotional-well-being', 'Mental Health and Emotional Well-Being', 'brain',
     'Promoting mental and emotional wellness through:', [
       'Mental health awareness programmes.',
       'Emotional support and companionship.',
       'Counselling referrals through qualified professionals.',
       'Caregiver awareness and guidance.',
       'Activities to reduce loneliness and social isolation.',
-    ]),
+    ]), isActive: false },
   s('healthcare', 4, 'telehealth-services', 'Telehealth Services', 'monitor-smartphone',
     'Improving access to healthcare through digital and remote support:', [
       'Online medical consultations.',
@@ -223,3 +224,57 @@ export const faqs = [
       "You can explore volunteering, donations, sponsorships, essential supplies, or institutional partnerships, subject to the Foundation's available programmes and requirements.",
   },
 ].map((f) => ({ ...f, isActive: true }));
+
+// Website photos from the foundation's shared Google Drive folder (12kSlMn430cbQafKgjz5mNBNIc-9QtaNp).
+// Only the image URL and metadata are stored; the files stay in Google Drive.
+// Descriptions reflect what each photo visibly shows. See docs/SWF_IMAGE_INVENTORY_AND_QA_REPORT.md.
+const driveImage = (driveFileId, title, alt, description, slot = null, position = '50% 50%', order = 0) => ({
+  driveFileId,
+  url: `https://drive.google.com/thumbnail?id=${driveFileId}&sz=w1600`,
+  title, alt, description, slot, position, order, isActive: true,
+});
+
+export const siteImages = [
+  // Displayed on the website
+  driveImage('1crLKfoktJHRK8lWOqQJhcN4AsPJ4nwH8', 'Elderly couple receiving a blanket pack',
+    'An elderly woman and an elderly man receiving a Shuleen Welfare Foundation blanket pack from a volunteer in a sugarcane field',
+    'Drive file IMG-20261129-WA0034.jpg', 'hero', '50% 55%'),
+  driveImage('1uWvfcLleWw2BGnP_Mt9JKD9B80bmGZ8Y', 'Volunteers distributing blankets in the field',
+    'Foundation volunteers handing blanket packs to a family of farm workers in a sugarcane field',
+    'Drive file IMG-20261129-WA0056.jpg', 'community', '50% 55%'),
+  driveImage('1hqxVsr34WlTnovxnegx18hs_G9uuOjck', 'Volunteers with elderly villagers and families',
+    'Shuleen Welfare Foundation volunteers standing with elderly villagers and families holding blanket packs in a sugarcane field',
+    'Drive file file_0000000028d48208856b7f659a29cb46.png', 'about', '50% 60%'),
+  driveImage('1jog8U0z9cVOHoMrQiIPvMrEt6Xnc9MvJ', 'Volunteer supporting an elderly man',
+    'A volunteer handing a Shuleen Welfare Foundation blanket pack to an elderly man, with an elderly woman beside him',
+    'Drive file IMG-20261129-WA0035.jpg', 'volunteer', '50% 65%'),
+
+  // Library: suitable photos kept in the CMS, not assigned to a section
+  driveImage('1l_hF2ItAMYBNl1OCFLPapFMmtTOn_Bxh', 'Volunteer handing a blanket pack to a woman',
+    'A volunteer handing a Shuleen Welfare Foundation blanket pack to a woman, with a young man beside her, in a sugarcane field',
+    'Drive file IMG-20261129-WA0022.jpg'),
+  driveImage('1ycqx4e0cV1S6oQnf4pOW2Rljmh1-anr0', 'Volunteer with an elderly man in a turban',
+    'A volunteer giving a blanket pack to an elderly man in a turban, with an elderly woman standing nearby',
+    'Drive file IMG-20261129-WA0026.jpg'),
+  driveImage('15BZ0Q1D52Hy5D6QIRAKrgB9z5K4CEt8Z', 'Blanket pack handed to a farm-worker couple',
+    'A volunteer handing a Shuleen Welfare Foundation blanket pack to a woman and a man among harvested sugarcane',
+    'Drive file IMG-20261129-WA0027.jpg'),
+  driveImage('1rLAYfELuCHdCJ-PDfE551ydXRLfUnuY9', 'Two volunteers with a farm-worker family',
+    'Two foundation volunteers with a farm-worker family during a blanket distribution in a sugarcane field',
+    'Drive file IMG-20261129-WA0036.jpg'),
+  driveImage('1u1MxA8uJMdBaFVKXJUjmoWKDfS5gnmSN', 'Volunteer with a couple holding a blanket',
+    'A volunteer with a woman and a man holding a Shuleen Welfare Foundation blanket pack',
+    'Drive file IMG-20261129-WA0047.jpg'),
+  driveImage('1xPcsUTzGM-Gd0oXsMONwro4HZyrkXYG3', 'Volunteer handing a blanket to an elderly woman',
+    'A volunteer handing a Shuleen Welfare Foundation blanket pack to an elderly woman and a young man',
+    'Drive file IMG-20261129-WA0049.jpg'),
+  driveImage('1Ifrv5pIaFPiA9HdwxDPblkVQsvlsmGTm', 'Volunteers with an elderly man and family',
+    'Two foundation volunteers standing with an elderly man and his family, who are holding a blanket pack',
+    'Drive file IMG-20261129-WA0050.jpg'),
+  driveImage('1j6AhgPN2aV58dzjeU8G_KLnVMTYkGvDB', 'Volunteer giving a blanket to a young family',
+    'A volunteer giving a Shuleen Welfare Foundation blanket pack to a young man and a girl in a sugarcane field',
+    'Drive file IMG-20261129-WA0051.jpg'),
+  driveImage('1apzFrVsvGPUHC1V5uhSpgemtrxTr8wdo', 'Volunteers with a family after the distribution',
+    'Two foundation volunteers with an elderly man and a family holding a blanket pack in a sugarcane field',
+    'Drive file IMG-20261129-WA0054.jpg'),
+];

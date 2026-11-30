@@ -8,3 +8,4 @@ export { WebsiteContent } from './WebsiteContent.js';
 export { Donation } from './Donation.js';
 export { DonationSettings } from './DonationSettings.js';
 export { Counter, nextPublicId } from './Counter.js';
+export { SiteImage } from './SiteImage.js';

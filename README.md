@@ -58,11 +58,11 @@ shuleen-welfare-foundation/
 ### Public website
 | URL | Page | Source in document |
 |-----|------|--------------------|
-| `/` | Home: hero, introduction, Our Purpose, seven focus areas, programme cards, Why Elderly Care Matters, Vision/Mission, Join Our Mission | Page 1 |
+| `/` | Home: hero, introduction, Our Purpose, six focus areas, programme cards, Why Elderly Care Matters, Vision/Mission, Join Our Mission | Page 1 |
 | `/about-us` | About, Vision, Mission, six Core Values, Our Approach, Our Commitment | Page 2 |
-| `/our-services` | All 4 programme categories and 19 services with activities (**loaded from the database**) | Page 3 |
+| `/our-services` | All 4 programme categories and 18 published services with activities (**loaded from the database**) | Page 3 |
 | `/our-services/:slug` | Detail page for each service, with related services and an enquiry link | Page 3 |
-| `/healthcare` | Primary Healthcare, Vision, Mental Health, Telehealth, Palliative Care, Healthcare Approach, Our Goal | Page 4 |
+| `/healthcare` | Primary Healthcare, Vision, Telehealth, Palliative Care, Healthcare Approach, Our Goal | Page 4 |
 | `/agecare` | Senior care, Active ageing, Self-help groups, Financial & digital empowerment, Disaster management (3 phases), Resilient communities | Page 5 |
 | `/awareness-advocacy` | Workshops, Intergenerational engagement, Rights & policy awareness, Research, Our Goal | Page 6 |
 | `/get-involved` | Five ways to get involved, **volunteer registration form**, **donation/sponsorship enquiry form**, transparency commitment | Page 7 |
@@ -82,6 +82,7 @@ The header has a sticky main nav, an Our Services dropdown (mouse- and keyboard-
 | Donations: donor-reported UPI / bank transfer payments. Search (name, email, mobile, UTR, reference ID), filter by status, payment method and date, CSV export, Verify / Reject with confirmation and optional note, internal notes, status history. Records cannot be deleted | superadmin, admin |
 | Donation Settings: UPI ID, payee name, optional UPI description, bank account details, enable/disable each method, QR preview | superadmin |
 | Services: add, edit, publish/hide, delete | all roles |
+| Images: add a Google Drive link / file ID (or https image URL), assign it to a page section, set alt text and crop focal point, publish/hide, delete. Live preview; duplicates and a second published image in one section are rejected. Only the URL is stored | all roles |
 | FAQs: add, edit, publish/hide, delete | all roles |
 | Site Content & Contact: contact details, map, social links, home hero, vision/mission, footer | all roles |
 | Administrators: create, change role, activate/deactivate, delete | superadmin |
@@ -191,6 +192,7 @@ All responses use the shape `{ success, data, message?, meta? }` or `{ success: 
 | GET | `/api/services` | Published services (`?category=healthcare`) |
 | GET | `/api/services/:idOrSlug` | Single service |
 | GET | `/api/faqs` | Published FAQs |
+| GET | `/api/images` | Published website photos assigned to a page section (URL, alt, slot, focal point) |
 | GET | `/api/content`, `/api/content/:key` | Site content blocks (`contact`, `social`, `home`, `about`, `footer`) |
 
 ### Authentication
@@ -220,8 +222,9 @@ All responses use the shape `{ success, data, message?, meta? }` or `{ success: 
 | GET | `/api/admin/meta` (enumerations for admin forms) |
 | POST, PATCH, DELETE | `/api/services`, `/api/services/:id` |
 | POST, PATCH, DELETE | `/api/faqs`, `/api/faqs/:id` |
+| POST, PATCH, DELETE | `/api/images`, `/api/images/:id` (Drive share links are normalised to `https://drive.google.com/thumbnail?id=<FILE_ID>&sz=w1600`) |
 | PUT | `/api/content/:key` |
-| GET | `/api/services?includeInactive=true`, `/api/faqs?includeInactive=true` |
+| GET | `/api/services?includeInactive=true`, `/api/faqs?includeInactive=true`, `/api/images?includeInactive=true` |
 
 ### Superadmin only
 `GET/POST /api/admin/users`, `PATCH/DELETE /api/admin/users/:id`, `GET/PUT /api/admin/donation-settings`
@@ -238,8 +241,9 @@ All responses use the shape `{ success, data, message?, meta? }` or `{ success: 
 | **DonationEnquiry** | donationId (`SWF-DON-…`), donorName, organisation, email, phone, contributionInterest, programmePreference, preferredContact, message, consent, status, notes[] | Expression of interest only |
 | **Donation** | donationReferenceId (`SWF-DNT-…`), donorName, mobile, email (required), city, state, amount (whole ₹), paymentMethod, transactionReference (unique), paymentDate, message, consent, status, verifiedBy/verifiedByName/verifiedAt, verificationSource, paidTo snapshot, notes[], statusHistory[] | A donor's report of a manual payment |
 | **DonationSettings** | single document: upiEnabled, upiId, payeeName, transactionNote, bankTransferEnabled, accountHolderName, bankName, accountNumber, ifscCode, branchName, accountType, showUpiOnBankTransfer, updatedBy | No secrets, only what donors need to see |
-| **Service** | slug (unique), category, title, summary, activities[], icon, order, isActive | Seeded with the 19 document services |
+| **Service** | slug (unique), category, title, summary, activities[], icon, order, isActive | Seeded with the 19 document services (Mental Health is seeded unpublished, `isActive: false`) |
 | **FAQ** | question, answer, order, isActive | Seeded with the 5 document FAQs |
+| **SiteImage** | url (unique, https), driveFileId (unique), title, alt, description, slot (page section or null = library), position (crop focal point), order, isActive, updatedBy | Image **URLs only** – files stay in Google Drive. One published image per slot. Seeded with 13 foundation photos (4 displayed, 9 in the library) |
 | **WebsiteContent** | key (unique: contact, social, home, about, footer), value, updatedBy | Each key's shape is validated |
 | **Counter** | `_id` (prefix-year), seq | Atomic sequence for human-readable IDs |
 
@@ -253,7 +257,9 @@ Submissions also store a one-way HMAC of the submitter IP and the browser user-a
 
 * **Official text** lives in `backend/data/seedData.js` (editable in the CMS) and `frontend/src/content/pages.js` (programme pages 4–7). Wording follows the document. Initiatives the document calls "proposed" are labelled that way.
 * **Contact details are blank on purpose.** The document only has `[Insert …]` placeholders, so the site shows clearly marked placeholders (e.g. "[Official contact number – to be added]"). Fill them in at **Admin → Site Content & Contact**, including the Google Maps embed URL and social links.
-* **Photographs:** none were supplied, and no stock images were added. Each image slot shows a designed illustrated panel until a photo is provided. To add photos, copy files into `frontend/src/assets/images/` with these names (any of `.jpg .jpeg .png .webp .avif`), then rebuild:
+* **Photographs** come from the foundation's Google Drive folder and are managed at **Admin → Images**. Only the image URL and metadata are stored in MongoDB; the files stay in Drive and must be shared as "Anyone with the link". Drive share links are converted to Drive's thumbnail endpoint (`https://drive.google.com/thumbnail?id=<FILE_ID>&sz=w1600`), which serves the image itself and is derived from the permanent file ID. If an image cannot be loaded (e.g. sharing was turned off), the slot falls back to its designed illustrated panel. The photo review and placement decisions are in `docs/SWF_IMAGE_INVENTORY_AND_QA_REPORT.md`.
+
+  Image slots (a CMS image takes precedence over a bundled file of the same name in `frontend/src/assets/images/`; with neither, the designed panel is shown):
 
   | File name | Where it appears |
   |-----------|------------------|
@@ -335,7 +341,7 @@ After deployment, submit `https://your-domain/sitemap.xml` to Google Search Cons
 | Google Maps embed URL | Admin → Site Content & Contact |
 | Facebook, Instagram, LinkedIn, YouTube links | Admin → Site Content → Social media |
 | Official logo | `Logo.jsx`, `favicon.svg` |
-| Photographs (with consent) | `frontend/src/assets/images/` (see §8) |
+| Photographs for Healthcare, Awareness and Agecare (self-help groups) – the Drive folder has no matching photos (see `docs/SWF_IMAGE_INVENTORY_AND_QA_REPORT.md`) | Admin → Images |
 | Legal review of the Privacy Policy, Terms & Conditions and Disclaimer (currently drafts, marked as such on each page), plus the governing jurisdiction and "last updated" date | `frontend/src/pages/Legal.jsx` |
 | Foundation UPI ID and registered payee name | Admin → Donation Settings (superadmin). Until then donors see "Payment details will be updated by the foundation" |
 | Bank account details: account holder, bank, account number, IFSC, branch, account type | Admin → Donation Settings |

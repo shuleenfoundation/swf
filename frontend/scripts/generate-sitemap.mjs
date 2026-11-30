@@ -28,7 +28,7 @@ const routes = [
 ];
 // Service detail pages (slugs mirror backend/data/seedData.js)
 const serviceSlugs = [
-  'primary-healthcare', 'vision-restoration-and-correction', 'mental-health-and-emotional-well-being', 'telehealth-services', 'palliative-care',
+  'primary-healthcare', 'vision-restoration-and-correction', 'telehealth-services', 'palliative-care',
   'senior-care-homes', 'elder-helpline', 'active-ageing-centres', 'physiocare', 'caregiving-support', 'mobility-aids', 'support-a-senior-citizen', 'elder-help-desk',
   'elder-self-help-groups', 'disaster-management',
   'awareness-and-training-workshops', 'intergenerational-engagement', 'policy-advocacy', 'research-and-knowledge-development',

@@ -84,7 +84,7 @@ export default function Home() {
       <section className="section section--beige" aria-labelledby="focus-title">
         <div className="container">
           <SectionHead eyebrow={home.whatWeDo.eyebrow} title={home.whatWeDo.title} id="focus-title">
-            <p className="lead">Seven focus areas addressing the physical, emotional, social, and economic well-being of senior citizens.</p>
+            <p className="lead">Six focus areas addressing the physical, emotional, social, and economic well-being of senior citizens.</p>
           </SectionHead>
           <div className="grid grid-4">
             {home.whatWeDo.items.map((item, i) => (
@@ -98,7 +98,7 @@ export default function Home() {
             ))}
             <Link to="/our-services" className="card card--link card--feature reveal">
               <h3>Explore all our services</h3>
-              <p>Nineteen services across healthcare, agecare, livelihoods and resilience, and awareness and advocacy.</p>
+              <p>Eighteen services across healthcare, agecare, livelihoods and resilience, and awareness and advocacy.</p>
               <span className="link-arrow">View services <ArrowRight aria-hidden="true" /></span>
             </Link>
           </div>

@@ -1,6 +1,6 @@
 export const serviceNav = [
   { to: '/our-services', label: 'All Services', desc: 'Holistic care and support for senior citizens', icon: 'heart-handshake' },
-  { to: '/healthcare', label: 'Healthcare', desc: 'Primary care, vision, mental health, telehealth, palliative care', icon: 'stethoscope' },
+  { to: '/healthcare', label: 'Healthcare', desc: 'Primary care, vision, telehealth, palliative care', icon: 'stethoscope' },
   { to: '/agecare', label: 'Agecare & Livelihoods', desc: 'Senior care, active ageing, self-help groups, disaster response', icon: 'home' },
   { to: '/awareness-advocacy', label: 'Awareness & Advocacy', desc: 'Workshops, rights awareness, intergenerational engagement, research', icon: 'presentation' },
 ];
@@ -27,7 +27,6 @@ export const footerQuickLinks = [
 export const footerFocusAreas = [
   { to: '/healthcare', label: 'Healthcare Support' },
   { to: '/our-services/senior-care-homes', label: 'Old Age Care' },
-  { to: '/our-services/mental-health-and-emotional-well-being', label: 'Mental Well-Being' },
   { to: '/our-services/physiocare', label: 'Physiotherapy & Rehabilitation' },
   { to: '/agecare#livelihoods', label: 'Livelihoods & Resilience' },
   { to: '/agecare#disaster-management', label: 'Disaster Relief' },

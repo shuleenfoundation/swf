@@ -9,7 +9,7 @@ import { healthcare } from '../content/pages.js';
 export default function Healthcare() {
   return (
     <>
-      <Seo title="Healthcare Programmes" description="Primary healthcare, vision restoration and correction, mental health, telehealth and palliative care initiatives for disadvantaged senior citizens." />
+      <Seo title="Healthcare Programmes" description="Primary healthcare, vision restoration and correction, telehealth and palliative care initiatives for disadvantaged senior citizens." />
       <PageHero eyebrow="Healthcare Programmes" title={healthcare.title} intro={healthcare.intro} crumbs={[{ label: 'Our Services', to: '/our-services' }, { label: 'Healthcare' }]}>
         <nav aria-label="On this page" className="pill-nav" style={{ marginTop: '1.75rem' }}>
           {healthcare.programmes.map((p) => <a key={p.id} href={`#${p.id}`}>{p.title}</a>)}

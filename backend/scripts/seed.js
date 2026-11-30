@@ -1,9 +1,9 @@
-// Seeds services, FAQs and website-content defaults from the official document.
+// Seeds services, FAQs, website-content defaults and website image URLs from the official document.
 // Idempotent: existing records (matched by slug / question / key) are left untouched unless --force is passed.
 import { assertEnv } from '../config/env.js';
 import { connectDB, disconnectDB } from '../config/db.js';
-import { Service, FAQ, WebsiteContent } from '../models/index.js';
-import { services, faqs, defaultContent } from '../data/seedData.js';
+import { Service, FAQ, WebsiteContent, SiteImage } from '../models/index.js';
+import { services, faqs, defaultContent, siteImages } from '../data/seedData.js';
 
 const force = process.argv.includes('--force');
 
@@ -24,6 +24,9 @@ async function run() {
   n = 0;
   for (const [key, value] of Object.entries(defaultContent)) n += (await upsert(WebsiteContent, { key }, { key, value })).upsertedCount;
   console.log(`[seed] content blocks: ${Object.keys(defaultContent).length} defined, ${n} inserted`);
+  n = 0;
+  for (const img of siteImages) n += (await upsert(SiteImage, { driveFileId: img.driveFileId }, img)).upsertedCount;
+  console.log(`[seed] images: ${siteImages.length} defined, ${n} inserted (URLs only – files stay in Google Drive)`);
   if (force) console.log('[seed] --force: existing records were overwritten with document defaults');
   await disconnectDB();
 }

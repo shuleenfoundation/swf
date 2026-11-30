@@ -26,6 +26,7 @@ const Dashboard = lazy(() => import('./admin/pages/Dashboard.jsx'));
 const SubmissionList = lazy(() => import('./admin/pages/SubmissionList.jsx'));
 const SubmissionDetail = lazy(() => import('./admin/pages/SubmissionDetail.jsx'));
 const ServicesAdmin = lazy(() => import('./admin/pages/ServicesAdmin.jsx'));
+const ImagesAdmin = lazy(() => import('./admin/pages/ImagesAdmin.jsx'));
 const FaqsAdmin = lazy(() => import('./admin/pages/FaqsAdmin.jsx'));
 const ContentAdmin = lazy(() => import('./admin/pages/ContentAdmin.jsx'));
 const Profile = lazy(() => import('./admin/pages/Profile.jsx'));
@@ -87,6 +88,7 @@ export default function App() {
           <Route path="donation-payments/:id" element={guard(<SubmissionDetail type="payments" />, STAFF)} />
           <Route path="donation-settings" element={guard(<DonationSettingsAdmin />, ['superadmin'])} />
           <Route path="services" element={<ServicesAdmin />} />
+          <Route path="images" element={<ImagesAdmin />} />
           <Route path="faqs" element={<FaqsAdmin />} />
           <Route path="content" element={<ContentAdmin />} />
           <Route path="users" element={guard(<Users />, ['superadmin'])} />

@@ -79,3 +79,16 @@ export const UPI_MAX_AMOUNT = 100000; // typical per-transaction UPI limit
 export const BANK_ACCOUNT_TYPES = ['Savings', 'Current'];
 // Changing where donations are paid is the most sensitive action in the admin panel.
 export const DONATION_SETTINGS_ROLES = ['superadmin'];
+
+// ---- Website images (photos are hosted on Google Drive; only URLs + metadata are stored) ----
+// Each slot is an existing photo position on the public site (see frontend PhotoFrame usages).
+export const IMAGE_SLOTS = [
+  { key: 'hero', page: 'Home', section: 'Hero', ratio: '4 / 5' },
+  { key: 'community', page: 'Home', section: 'About the Foundation', ratio: '4 / 3' },
+  { key: 'about', page: 'About Us', section: 'Introduction', ratio: '4 / 3' },
+  { key: 'healthcare', page: 'Healthcare Programmes', section: 'Our Healthcare Approach', ratio: '16 / 10' },
+  { key: 'agecare', page: 'Agecare, Livelihoods and Community Resilience', section: 'Elder Self-Help Groups', ratio: '16 / 9' },
+  { key: 'awareness', page: 'Awareness, Advocacy and Research', section: 'Our Goal', ratio: '16 / 10' },
+  { key: 'volunteer', page: 'Get Involved', section: 'Become a Volunteer', ratio: '4 / 3' },
+];
+export const IMAGE_SLOT_KEYS = IMAGE_SLOTS.map((s) => s.key);
