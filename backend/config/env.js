@@ -35,6 +35,10 @@ export const env = {
   TRUST_PROXY: toInt(process.env.TRUST_PROXY, 0),
   SERVE_FRONTEND: toBool(process.env.SERVE_FRONTEND, false),
   FRONTEND_DIST: process.env.FRONTEND_DIST || path.resolve(__dirname, '../../frontend/dist'),
+  // Media library uploads. Use a persistent disk path in production (e.g. a Render disk); default is backend/uploads.
+  UPLOAD_DIR: process.env.UPLOAD_DIR || path.resolve(__dirname, '../uploads'),
+  // Seed default website content into an empty database on start-up (insert-only; safe to leave on).
+  SEED_ON_START: toBool(process.env.SEED_ON_START, true),
   RATE_LIMIT_WINDOW_MINUTES: toInt(process.env.RATE_LIMIT_WINDOW_MINUTES, 15),
   RATE_LIMIT_MAX: toInt(process.env.RATE_LIMIT_MAX, 1000),
   SUBMIT_RATE_LIMIT_MAX: toInt(process.env.SUBMIT_RATE_LIMIT_MAX, 10),

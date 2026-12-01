@@ -18,7 +18,6 @@ export const home = {
     items: [
       { icon: 'stethoscope', title: 'Healthcare Support', text: 'Helping disadvantaged elderly individuals access medical assistance, preventive healthcare, health check-ups, and treatment support.', to: '/healthcare' },
       { icon: 'home', title: 'Elderly Care and Support', text: 'Promoting safe living environments, residential care assistance, caregiving, companionship, and support for daily needs.', to: '/agecare' },
-      { icon: 'brain', title: 'Mental Health and Emotional Well-Being', text: 'Encouraging emotional wellness, social connection, counselling support, and activities that reduce loneliness and isolation.', to: '/our-services/mental-health-and-emotional-well-being' },
       { icon: 'activity', title: 'Physiotherapy and Rehabilitation', text: 'Supporting mobility, physical recovery, rehabilitation, and independence through appropriate professional care.', to: '/our-services/physiocare' },
       { icon: 'sprout', title: 'Livelihoods and Financial Awareness', text: 'Promoting financial literacy, community participation, self-help groups, and opportunities for suitable livelihood activities.', to: '/agecare#livelihoods' },
       { icon: 'life-buoy', title: 'Disaster Relief and Emergency Support', text: 'Supporting vulnerable senior citizens during emergencies through essential supplies, healthcare assistance, relief, and rehabilitation.', to: '/agecare#disaster-management' },
@@ -46,7 +45,7 @@ export const home = {
 };
 
 export const programmeCategories = [
-  { key: 'healthcare', title: 'Healthcare Programmes', icon: 'stethoscope', to: '/healthcare', text: 'Primary healthcare, vision restoration and correction, mental health and emotional well-being, telehealth services, and palliative care.' },
+  { key: 'healthcare', title: 'Healthcare Programmes', icon: 'stethoscope', to: '/healthcare', text: 'Primary healthcare, vision restoration and correction, telehealth services, and palliative care.' },
   { key: 'agecare', title: 'Agecare Programmes', icon: 'home', to: '/agecare', text: 'Senior care homes, elder helpline, active ageing centres, physiocare, caregiving support, mobility aids, support a senior citizen, and elder help desk.' },
   { key: 'livelihoods', title: 'Livelihoods and Resilience', icon: 'sprout', to: '/agecare#livelihoods', text: 'Elder self-help groups and disaster management for financial and social security and community resilience.' },
   { key: 'awareness', title: 'Awareness and Advocacy', icon: 'presentation', to: '/awareness-advocacy', text: 'Awareness and training workshops, intergenerational engagement, policy advocacy, and research and knowledge development.' },
@@ -95,7 +94,7 @@ export const healthcare = {
   title: 'Better Healthcare. Healthier Ageing. Greater Dignity.',
   intro: [
     'Access to timely and affordable healthcare is essential for older people. Many disadvantaged senior citizens face financial, physical, and geographical barriers when seeking medical treatment.',
-    'Shuleen Welfare Foundation aims to improve healthcare access through community-based medical assistance, preventive healthcare, vision care, mental health support, telehealth, and palliative care initiatives.',
+    'Shuleen Welfare Foundation aims to improve healthcare access through community-based medical assistance, preventive healthcare, vision care, telehealth, and palliative care initiatives.',
   ],
   programmes: [
     {
@@ -111,13 +110,6 @@ export const healthcare = {
       listLabel: 'Key Activities',
       activities: ['Eye examination and screening camps.', 'Identification of cataract and other vision-related problems.', 'Referral support for cataract surgery.', 'Assistance with spectacles and vision correction.', 'Eye health awareness and guidance.', 'Coordination with eye hospitals and qualified specialists.'],
       outcome: 'Our goal is to help elderly people maintain their vision, mobility, confidence, and independence.',
-    },
-    {
-      id: 'mental-health', icon: 'brain', title: 'Mental Health', tagline: 'Supporting Emotional Well-Being',
-      intro: ['Mental and emotional health is an important part of healthy ageing. Loneliness, isolation, bereavement, neglect, and health-related challenges can affect the emotional well-being of older people.'],
-      listLabel: 'Key Activities',
-      activities: ['Mental health awareness sessions.', 'Emotional support and companionship.', 'Counselling referrals through qualified professionals.', 'Family and caregiver awareness.', 'Social interaction and recreational activities.', 'Community engagement to reduce loneliness.', 'Identification and referral of elderly individuals who may need professional mental health support.'],
-      outcome: 'We aim to create an environment where older people feel heard, respected, supported, and connected.',
     },
     {
       id: 'telehealth', icon: 'monitor-smartphone', title: 'Telehealth', tagline: 'Connecting Elderly People to Medical Care',

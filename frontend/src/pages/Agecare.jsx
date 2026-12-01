@@ -20,12 +20,18 @@ export default function Agecare() {
 
       <section className="section section--white">
         <div className="container">
-          <ProgrammeBlock {...senior} />
-          <ProgrammeBlock {...active} />
-          <ProgrammeBlock {...shg}>
-            <PhotoFrame slot="agecare" alt="Senior citizens participating in a self-help group meeting" icon="users" tone="sand" caption="Mutual support and savings" ratio="16 / 9" />
+          <ProgrammeBlock {...senior}>
+            <PhotoFrame page="agecare" section="senior-care" optional ratio="16 / 10" className="photo--spaced" />
           </ProgrammeBlock>
-          <ProgrammeBlock {...financial} />
+          <ProgrammeBlock {...active}>
+            <PhotoFrame page="agecare" section="active-ageing" optional ratio="16 / 10" className="photo--spaced" />
+          </ProgrammeBlock>
+          <ProgrammeBlock {...shg}>
+            <PhotoFrame page="agecare" section="livelihoods" alt="Senior citizens participating in a self-help group meeting" icon="users" tone="sand" caption="Mutual support and savings" ratio="16 / 9" />
+          </ProgrammeBlock>
+          <ProgrammeBlock {...financial}>
+            <PhotoFrame page="agecare" section="financial-digital" optional ratio="16 / 10" className="photo--spaced" />
+          </ProgrammeBlock>
         </div>
       </section>
 
@@ -47,6 +53,7 @@ export default function Agecare() {
               </article>
             ))}
           </div>
+          <PhotoFrame page="agecare" section="disaster-management" optional ratio="16 / 9" className="photo--spaced" />
         </div>
       </section>
 

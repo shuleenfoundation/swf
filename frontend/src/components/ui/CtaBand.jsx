@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import CmsLink from '../cms/CmsLink.jsx';
 
 export default function CtaBand({ title, text, actions = [] }) {
   return (
@@ -9,7 +9,7 @@ export default function CtaBand({ title, text, actions = [] }) {
       </div>
       <div className="btn-row">
         {actions.map((a, i) => (
-          <Link key={a.label} to={a.to} className={`btn ${i === 0 ? 'btn--gold' : 'btn--ghost-light'}`}>{a.label}</Link>
+          <CmsLink key={`${a.label}-${i}`} to={a.to} className={`btn ${i === 0 ? 'btn--gold' : 'btn--ghost-light'}`}>{a.label}</CmsLink>
         ))}
       </div>
     </div>

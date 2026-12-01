@@ -1,11 +1,17 @@
 import { env, assertEnv } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { createApp } from './app.js';
+import { SiteImage } from './models/index.js';
+import { runSeeder } from './services/seeder.js';
 
 async function main() {
   assertEnv();
   await connectDB();
   console.log('[db] MongoDB connected');
+  // Keep media-library indexes in line with the schema (e.g. after the Drive-ID index became partial).
+  await SiteImage.syncIndexes().catch((e) => console.error('[db] index sync failed:', e.message));
+  // First deployment: fill an empty database with the website's default content (insert-only, runs once per version).
+  if (env.SEED_ON_START) await runSeeder().catch((e) => console.error('[seed] start-up seeding failed – the site keeps running:', e.message));
 
   const app = createApp();
   const server = app.listen(env.PORT, () => console.log(`[api] Listening on http://localhost:${env.PORT} (${env.NODE_ENV})`));

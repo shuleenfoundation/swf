@@ -9,7 +9,7 @@ import { healthcare } from '../content/pages.js';
 export default function Healthcare() {
   return (
     <>
-      <Seo title="Healthcare Programmes" description="Primary healthcare, vision restoration and correction, mental health, telehealth and palliative care initiatives for disadvantaged senior citizens." />
+      <Seo title="Healthcare Programmes" description="Primary healthcare, vision restoration and correction, telehealth and palliative care initiatives for disadvantaged senior citizens." />
       <PageHero eyebrow="Healthcare Programmes" title={healthcare.title} intro={healthcare.intro} crumbs={[{ label: 'Our Services', to: '/our-services' }, { label: 'Healthcare' }]}>
         <nav aria-label="On this page" className="pill-nav" style={{ marginTop: '1.75rem' }}>
           {healthcare.programmes.map((p) => <a key={p.id} href={`#${p.id}`}>{p.title}</a>)}
@@ -19,7 +19,9 @@ export default function Healthcare() {
       <section className="section section--white">
         <div className="container">
           {healthcare.programmes.map((p, i) => (
-            <ProgrammeBlock key={p.id} index={i + 1} {...p} items={p.activities} />
+            <ProgrammeBlock key={p.id} index={i + 1} {...p} items={p.activities}>
+              <PhotoFrame page="healthcare" section={p.id} optional ratio="16 / 10" className="photo--spaced" />
+            </ProgrammeBlock>
           ))}
         </div>
       </section>
@@ -28,7 +30,7 @@ export default function Healthcare() {
         <div className="container split split--top">
           <div>
             <SectionHead eyebrow="Our Healthcare Approach" title={healthcare.approachIntro} id="hc-approach" />
-            <PhotoFrame slot="healthcare" alt="An elderly person at a community health camp" icon="stethoscope" caption="Accessible and compassionate care" ratio="16 / 10" />
+            <PhotoFrame page="healthcare" section="approach" alt="An elderly person at a community health camp" icon="stethoscope" caption="Accessible and compassionate care" ratio="16 / 10" />
           </div>
           <ul className="term-list reveal">
             {healthcare.approach.map((a) => (

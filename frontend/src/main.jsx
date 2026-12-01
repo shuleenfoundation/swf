@@ -12,6 +12,7 @@ import './styles/admin.css';
 import './styles/donate.css';
 import App from './App.jsx';
 import { SiteContentProvider } from './context/SiteContentContext.jsx';
+import { SiteImagesProvider } from './context/SiteImagesContext.jsx';
 import { OptionsProvider } from './context/OptionsContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 
@@ -19,11 +20,13 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <SiteContentProvider>
-        <OptionsProvider>
-          <ToastProvider>
-            <App />
-          </ToastProvider>
-        </OptionsProvider>
+        <SiteImagesProvider>
+          <OptionsProvider>
+            <ToastProvider>
+              <App />
+            </ToastProvider>
+          </OptionsProvider>
+        </SiteImagesProvider>
       </SiteContentProvider>
     </BrowserRouter>
   </StrictMode>

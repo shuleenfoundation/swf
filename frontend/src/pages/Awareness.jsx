@@ -17,7 +17,11 @@ export default function Awareness() {
 
       <section className="section section--white">
         <div className="container">
-          {awareness.sections.map((s, i) => <ProgrammeBlock key={s.id} index={i + 1} {...s} />)}
+          {awareness.sections.map((s, i) => (
+            <ProgrammeBlock key={s.id} index={i + 1} {...s}>
+              <PhotoFrame page="awareness" section={s.id} optional ratio="16 / 10" className="photo--spaced" />
+            </ProgrammeBlock>
+          ))}
         </div>
       </section>
 
@@ -27,7 +31,7 @@ export default function Awareness() {
             <p className="eyebrow">Our Goal</p>
             <h2 id="aw-goal" style={{ fontSize: 'var(--fs-xl)', lineHeight: 1.35 }}>{awareness.goal}</h2>
           </div>
-          <PhotoFrame slot="awareness" alt="Students and senior citizens sharing experiences at a community event" icon="users-round" caption="Respected, protected, included" ratio="16 / 10" />
+          <PhotoFrame page="awareness" section="goal" alt="Students and senior citizens sharing experiences at a community event" icon="users-round" caption="Respected, protected, included" ratio="16 / 10" />
         </div>
       </section>
 

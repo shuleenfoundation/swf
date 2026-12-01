@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
-import { LayoutDashboard, Inbox, UserCheck, HandCoins, HeartHandshake, CircleHelp, Settings, UserCog, Users, LogOut, Menu, X, ExternalLink, IndianRupee, Landmark } from 'lucide-react';
+import { LayoutDashboard, Inbox, UserCheck, HandCoins, HeartHandshake, CircleHelp, Settings, UserCog, Users, LogOut, Menu, X, ExternalLink, IndianRupee, Landmark, Image, Home, Info, HandHeart, Mail, Images, Eye } from 'lucide-react';
 import Brand from '../components/ui/Logo.jsx';
 import Seo from '../components/Seo.jsx';
 import { Loading } from '../components/ui/States.jsx';
@@ -10,6 +10,21 @@ import { AdminMetaProvider } from './components/AdminMeta.jsx';
 const STAFF = ['superadmin', 'admin'];
 const NAV = [
   { group: 'Overview', items: [{ to: '/admin', end: true, label: 'Dashboard', icon: LayoutDashboard, roles: STAFF }] },
+  {
+    group: 'Website',
+    items: [
+      { to: '/admin/pages/home', label: 'Home Page', icon: Home },
+      { to: '/admin/pages/about', label: 'About Page', icon: Info },
+      { to: '/admin/pages/get-involved', label: 'Get Involved', icon: HandHeart },
+      { to: '/admin/pages/contact', label: 'Contact Page', icon: Mail },
+      { to: '/admin/services', label: 'Services Management', icon: HeartHandshake },
+      { to: '/admin/faqs', label: 'FAQs', icon: CircleHelp },
+      { to: '/admin/media', label: 'Media Library', icon: Images },
+      { to: '/admin/images', label: 'Page Photos', icon: Image },
+      { to: '/admin/content', label: 'General Website Settings', icon: Settings },
+      { href: '/?preview=draft', label: 'Preview Website', icon: Eye },
+    ],
+  },
   {
     group: 'Submissions',
     items: [
@@ -23,14 +38,6 @@ const NAV = [
     items: [
       { to: '/admin/donation-payments', label: 'Donations', icon: IndianRupee, roles: STAFF },
       { to: '/admin/donation-settings', label: 'Donation Settings', icon: Landmark, roles: ['superadmin'] },
-    ],
-  },
-  {
-    group: 'Website Content',
-    items: [
-      { to: '/admin/services', label: 'Services', icon: HeartHandshake },
-      { to: '/admin/faqs', label: 'FAQs', icon: CircleHelp },
-      { to: '/admin/content', label: 'Site Content & Contact', icon: Settings },
     ],
   },
   {
@@ -72,8 +79,12 @@ export default function AdminLayout() {
                 <div key={g.group}>
                   <p className="admin-nav-label">{g.group}</p>
                   <ul>
-                    {items.map(({ to, end, label, icon: I }) => (
-                      <li key={to}><NavLink to={to} end={end}><I aria-hidden="true" /> {label}</NavLink></li>
+                    {items.map(({ to, href, end, label, icon: I }) => (
+                      <li key={to || href}>
+                        {href
+                          ? <a href={href} target="_blank" rel="noopener noreferrer"><I aria-hidden="true" /> {label}<span className="sr-only"> (opens in a new tab)</span></a>
+                          : <NavLink to={to} end={end}><I aria-hidden="true" /> {label}</NavLink>}
+                      </li>
                     ))}
                   </ul>
                 </div>

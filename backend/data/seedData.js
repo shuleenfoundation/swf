@@ -1,6 +1,8 @@
 // Content below is taken verbatim from the official "SHULEEN WELFARE FOUNDATION website content" document.
 // Contact details are intentionally left blank: the document only contains "[Insert …]" placeholders.
 
+import { imageSlotOrder } from '../config/constants.js';
+
 export const defaultContent = {
   contact: {
     organisationName: 'Shuleen Welfare Foundation',
@@ -56,14 +58,15 @@ export const services = [
       'Spectacles and vision correction support.',
       'Eye health awareness.',
     ]),
-  s('healthcare', 3, 'mental-health-and-emotional-well-being', 'Mental Health and Emotional Well-Being', 'brain',
+  // Unpublished: Mental Health is intentionally excluded from the public website (kept as an inactive CMS record).
+  { ...s('healthcare', 3, 'mental-health-and-emotional-well-being', 'Mental Health and Emotional Well-Being', 'brain',
     'Promoting mental and emotional wellness through:', [
       'Mental health awareness programmes.',
       'Emotional support and companionship.',
       'Counselling referrals through qualified professionals.',
       'Caregiver awareness and guidance.',
       'Activities to reduce loneliness and social isolation.',
-    ]),
+    ]), isActive: false },
   s('healthcare', 4, 'telehealth-services', 'Telehealth Services', 'monitor-smartphone',
     'Improving access to healthcare through digital and remote support:', [
       'Online medical consultations.',
@@ -223,3 +226,103 @@ export const faqs = [
       "You can explore volunteering, donations, sponsorships, essential supplies, or institutional partnerships, subject to the Foundation's available programmes and requirements.",
   },
 ].map((f) => ({ ...f, isActive: true }));
+
+// Website photos from the foundation's shared Google Drive folder (12kSlMn430cbQafKgjz5mNBNIc-9QtaNp).
+// Only the image URL and metadata are stored; the files stay in Google Drive.
+// Descriptions reflect what each photo visibly shows. See docs/SWF_IMAGE_INVENTORY_AND_QA_REPORT.md.
+// Pixel size of each file as served at the display URL (sz=w1600), measured on 30 Nov 2026.
+const DRIVE_IMAGE_SIZES = {
+  '1crLKfoktJHRK8lWOqQJhcN4AsPJ4nwH8': [1600, 2133], '1uWvfcLleWw2BGnP_Mt9JKD9B80bmGZ8Y': [1600, 1200],
+  '1hqxVsr34WlTnovxnegx18hs_G9uuOjck': [1195, 1316], '1jog8U0z9cVOHoMrQiIPvMrEt6Xnc9MvJ': [1600, 2133],
+  '1ycqx4e0cV1S6oQnf4pOW2Rljmh1-anr0': [1600, 2133], '1xPcsUTzGM-Gd0oXsMONwro4HZyrkXYG3': [1600, 2133],
+  '1apzFrVsvGPUHC1V5uhSpgemtrxTr8wdo': [1600, 2133], '1IY_TJWv2m4YBJNXK8cRFk7Z1m6pEOmOT': [1600, 2133],
+  '1l_hF2ItAMYBNl1OCFLPapFMmtTOn_Bxh': [1600, 2133], '15BZ0Q1D52Hy5D6QIRAKrgB9z5K4CEt8Z': [1600, 2133],
+  '1rLAYfELuCHdCJ-PDfE551ydXRLfUnuY9': [1600, 2133], '1u1MxA8uJMdBaFVKXJUjmoWKDfS5gnmSN': [1600, 2133],
+  '1Ifrv5pIaFPiA9HdwxDPblkVQsvlsmGTm': [1600, 2133], '1j6AhgPN2aV58dzjeU8G_KLnVMTYkGvDB': [1600, 2133],
+  '1m71fE9UAx9mrE7qTqMsYtWJXWfJ1bo-D': [720, 1280], '1_tehAWa8gawezhw0TIEcf4yjQv8txVLT': [720, 1280],
+  '1LkZV3f1OnQvxQCzc8GagwdYj2Ojrof0I': [720, 1280], '1LcUDf_mbAvD7yboOImycHY5sb6uIc7eJ': [356, 640],
+  '1zEHAEy-sHHD3plR6MRb_aLyAMVGQLCZ4': [356, 640], '1s177DxLxUVtRc4uqQf8VMBS7CGXOXm6u': [356, 640],
+};
+// Display settings are left at null = the position's designed default (frame ratio, full width, centred, cover),
+// so each photo looks exactly as the page was designed until an admin changes it.
+const driveImage = (driveFileId, title, alt, description, { page = null, section = null, position = '50% 50%', isActive = true } = {}) => {
+  const [width, height] = DRIVE_IMAGE_SIZES[driveFileId] || [null, null];
+  return {
+    driveFileId,
+    url: `https://drive.google.com/thumbnail?id=${driveFileId}&sz=w1600`,
+    title, alt, description, page, section, position, isActive,
+    order: page ? imageSlotOrder(page, section) : 0,
+    width, height,
+    fit: 'cover', align: 'center', maxWidth: null, ratio: null, mobileUrl: null, source: 'drive', folder: 'General',
+  };
+};
+const VIDEO_NOTE = 'Poster frame of a video in the foundation Drive folder. The foundation confirmed (30 Nov 2026) it shows foundation caregiving work and that the people shown consented.';
+
+export const siteImages = [
+  // Displayed on the website
+  driveImage('1crLKfoktJHRK8lWOqQJhcN4AsPJ4nwH8', 'Elderly couple receiving a blanket pack',
+    'An elderly woman and an elderly man receiving a Shuleen Welfare Foundation blanket pack from a volunteer in a sugarcane field',
+    'Drive file IMG-20261129-WA0034.jpg', { page: 'home', section: 'hero', position: '50% 55%' }),
+  driveImage('1uWvfcLleWw2BGnP_Mt9JKD9B80bmGZ8Y', 'Volunteers distributing blankets in the field',
+    'Foundation volunteers handing blanket packs to a family of farm workers in a sugarcane field',
+    'Drive file IMG-20261129-WA0056.jpg', { page: 'home', section: 'community', position: '50% 55%' }),
+  driveImage('1hqxVsr34WlTnovxnegx18hs_G9uuOjck', 'Volunteers with elderly villagers and families',
+    'Shuleen Welfare Foundation volunteers standing with elderly villagers and families holding blanket packs in a sugarcane field',
+    'Drive file file_0000000028d48208856b7f659a29cb46.png', { page: 'about', section: 'intro', position: '50% 60%' }),
+  driveImage('1jog8U0z9cVOHoMrQiIPvMrEt6Xnc9MvJ', 'Volunteer supporting an elderly man',
+    'A volunteer handing a Shuleen Welfare Foundation blanket pack to an elderly man, with an elderly woman beside him',
+    'Drive file IMG-20261129-WA0035.jpg', { page: 'get-involved', section: 'volunteer', position: '50% 65%' }),
+  driveImage('1ycqx4e0cV1S6oQnf4pOW2Rljmh1-anr0', 'Essentials reaching an elderly man',
+    'A volunteer giving a Shuleen Welfare Foundation blanket pack to an elderly man in a turban, with an elderly woman standing nearby',
+    'Drive file IMG-20261129-WA0026.jpg', { page: 'get-involved', section: 'donate', position: '50% 45%' }),
+  driveImage('1xPcsUTzGM-Gd0oXsMONwro4HZyrkXYG3', 'Essential supplies for an elderly woman',
+    'A volunteer handing a Shuleen Welfare Foundation blanket pack to an elderly woman and a young man',
+    'Drive file IMG-20261129-WA0049.jpg', { page: 'service', section: 'support-a-senior-citizen', position: '50% 50%' }),
+  driveImage('1apzFrVsvGPUHC1V5uhSpgemtrxTr8wdo', 'Volunteers with a family in the community',
+    'Two foundation volunteers with an elderly man and a family holding a blanket pack in a sugarcane field',
+    'Drive file IMG-20261129-WA0054.jpg', { page: 'contact', section: 'connect', position: '50% 40%' }),
+
+  driveImage('1IY_TJWv2m4YBJNXK8cRFk7Z1m6pEOmOT', 'Community members and volunteers together',
+    'Foundation volunteers standing together with an elderly man, women and children from a farm-worker community in a sugarcane field',
+    'Drive file IMG-20261129-WA0055.jpg. Theme: Mutual support and savings (closest available photo; the folder has no self-help or savings group photo).', { page: 'agecare', section: 'livelihoods', position: '50% 45%' }),
+
+  // Library: suitable photos kept in the CMS, not placed on a page
+  driveImage('1l_hF2ItAMYBNl1OCFLPapFMmtTOn_Bxh', 'Volunteer handing a blanket pack to a woman',
+    'A volunteer handing a Shuleen Welfare Foundation blanket pack to a woman, with a young man beside her, in a sugarcane field',
+    'Drive file IMG-20261129-WA0022.jpg'),
+  driveImage('15BZ0Q1D52Hy5D6QIRAKrgB9z5K4CEt8Z', 'Blanket pack handed to a farm-worker couple',
+    'A volunteer handing a Shuleen Welfare Foundation blanket pack to a woman and a man among harvested sugarcane',
+    'Drive file IMG-20261129-WA0027.jpg'),
+  driveImage('1rLAYfELuCHdCJ-PDfE551ydXRLfUnuY9', 'Two volunteers with a farm-worker family',
+    'Two foundation volunteers with a farm-worker family during a relief blanket distribution in a sugarcane field',
+    'Drive file IMG-20261129-WA0036.jpg. The foundation confirmed (30 Nov 2026) this distribution was relief support.', { page: 'service', section: 'disaster-management', position: '50% 50%' }),
+  driveImage('1u1MxA8uJMdBaFVKXJUjmoWKDfS5gnmSN', 'Volunteer with a couple holding a blanket',
+    'A volunteer with a woman and a man holding a Shuleen Welfare Foundation blanket pack',
+    'Drive file IMG-20261129-WA0047.jpg'),
+  driveImage('1Ifrv5pIaFPiA9HdwxDPblkVQsvlsmGTm', 'Volunteers with an elderly man and family',
+    'Two foundation volunteers standing with an elderly man and his family, who are holding a blanket pack',
+    'Drive file IMG-20261129-WA0050.jpg. Theme: Respected, protected, included.', { page: 'awareness', section: 'goal', position: '50% 50%' }),
+  driveImage('1j6AhgPN2aV58dzjeU8G_KLnVMTYkGvDB', 'Volunteer giving a blanket to a young family',
+    'A volunteer giving a Shuleen Welfare Foundation blanket pack to a young man and a girl in a sugarcane field',
+    'Drive file IMG-20261129-WA0051.jpg'),
+
+  // Unpublished suggestions awaiting the owner's approval (video poster frames)
+  driveImage('1m71fE9UAx9mrE7qTqMsYtWJXWfJ1bo-D', 'Caregiver assisting an elderly woman (video frame)',
+    'A caregiver in a navy uniform assisting an elderly woman seated in her room',
+    `VID-20261119-WA0018.mp4 (720×1280). Theme: Accessible and compassionate care. ${VIDEO_NOTE}`, { page: 'healthcare', section: 'approach', position: '50% 70%' }),
+  driveImage('1_tehAWa8gawezhw0TIEcf4yjQv8txVLT', 'Caregiver helping an elderly woman at home (video frame)',
+    'A caregiver in a navy uniform helping an elderly woman in a bedroom',
+    `VID-20261119-WA0019.mp4 (720×1280). ${VIDEO_NOTE}`, { page: 'service', section: 'caregiving-support', position: '50% 50%' }),
+  driveImage('1LkZV3f1OnQvxQCzc8GagwdYj2Ojrof0I', 'Elderly woman walking with a walker (video frame)',
+    'An elderly woman walking with a walking frame while a caregiver in a navy uniform walks beside her',
+    `VID-20261119-WA0020.mp4 (720×1280). ${VIDEO_NOTE}`, { page: 'service', section: 'mobility-aids', position: '50% 50%' }),
+  driveImage('1LcUDf_mbAvD7yboOImycHY5sb6uIc7eJ', 'Caregiver with a man with a bandaged leg (video frame)',
+    'A caregiver in a navy uniform and face mask attending to a seated man whose leg is bandaged',
+    `VID-20261119-WA0005.mp4 (356×640, low resolution). ${VIDEO_NOTE}`, { page: 'healthcare', section: 'primary-healthcare', isActive: false }),
+  driveImage('1zEHAEy-sHHD3plR6MRb_aLyAMVGQLCZ4', 'Bedside care for a bedridden person (video frame)',
+    'Two women, one a caregiver in a navy uniform, attending to a bedridden person',
+    `VID-20261119-WA0006.mp4 (356×640, low resolution). ${VIDEO_NOTE}`, { page: 'healthcare', section: 'palliative-care', isActive: false }),
+  driveImage('1s177DxLxUVtRc4uqQf8VMBS7CGXOXm6u', 'Caregiver combing an elderly woman\'s hair (video frame)',
+    'A caregiver in a navy uniform and face mask combing the hair of an elderly woman seated on a bed',
+    `VID-20261119-WA0003.mp4 (356×640, low resolution). ${VIDEO_NOTE}`, { page: 'service', section: 'caregiving-support', isActive: false }),
+];
