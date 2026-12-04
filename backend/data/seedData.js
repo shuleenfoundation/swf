@@ -38,6 +38,35 @@ export const defaultContent = {
 
 const s = (category, order, slug, title, icon, summary, activities = []) => ({ category, order, slug, title, icon, summary, activities, isActive: true });
 
+/** Detail-page content of the Animal Welfare service (supplied by the foundation). */
+export const animalWelfareDetails = {
+  heading: 'Compassion for Every Living Being',
+  intro: [
+    'Every animal deserves love, care, protection, and a safe life. At Shuleen Welfare Foundation, we believe that kindness towards animals makes our society more humane.',
+    'Our mission is to promote animal welfare and create awareness about the importance of protecting and caring for animals.',
+  ],
+  initiativesTitle: 'Our Initiatives',
+  initiatives: [
+    { icon: 'utensils', title: 'Food & Water Support', text: 'Providing food and clean drinking water to stray and needy animals.' },
+    { icon: 'stethoscope', title: 'Medical Care', text: 'Supporting injured and sick animals by helping them access veterinary treatment.' },
+    { icon: 'life-buoy', title: 'Rescue & Protection', text: 'Promoting compassion and support for animals in distress.' },
+    { icon: 'home', title: 'Shelter & Safety', text: 'Encouraging safe spaces and responsible care for homeless animals.' },
+    { icon: 'hand-heart', title: 'Adoption Awareness', text: 'Encouraging people to adopt animals and provide them with loving homes.' },
+    { icon: 'presentation', title: 'Animal Welfare Awareness', text: 'Educating communities about kindness, animal rights, and responsible pet care.' },
+  ],
+  helpTitle: 'How You Can Help',
+  help: [
+    'Volunteer for animal welfare activities.',
+    'Support food and water distribution.',
+    'Help animals access medical care.',
+    'Promote adoption instead of abandonment.',
+    'Support our animal welfare initiatives.',
+  ],
+  closingTitle: "Together, Let's Make a Difference",
+  closingText: 'Every small act of kindness can save a life.',
+  tagline: 'Care • Compassion • Protection',
+};
+
 export const services = [
   // 1. Healthcare Programmes
   s('healthcare', 1, 'primary-healthcare', 'Primary Healthcare', 'stethoscope',
@@ -58,15 +87,6 @@ export const services = [
       'Spectacles and vision correction support.',
       'Eye health awareness.',
     ]),
-  // Unpublished: Mental Health is intentionally excluded from the public website (kept as an inactive CMS record).
-  { ...s('healthcare', 3, 'mental-health-and-emotional-well-being', 'Mental Health and Emotional Well-Being', 'brain',
-    'Promoting mental and emotional wellness through:', [
-      'Mental health awareness programmes.',
-      'Emotional support and companionship.',
-      'Counselling referrals through qualified professionals.',
-      'Caregiver awareness and guidance.',
-      'Activities to reduce loneliness and social isolation.',
-    ]), isActive: false },
   s('healthcare', 4, 'telehealth-services', 'Telehealth Services', 'monitor-smartphone',
     'Improving access to healthcare through digital and remote support:', [
       'Online medical consultations.',
@@ -193,6 +213,17 @@ export const services = [
       'Programme evaluation.',
       'Research-based improvements.',
     ]),
+
+  // 5. Animal Welfare
+  { ...s('animals', 1, 'animal-welfare', 'Animal Welfare', 'paw-print',
+    'Promoting compassion, care, and protection for stray, injured, and vulnerable animals through:', [
+      'Food and clean drinking water for stray and needy animals.',
+      'Access to veterinary care for injured and sick animals.',
+      'Rescue and support for animals in distress.',
+      'Safe shelter and responsible care for homeless animals.',
+      'Adoption awareness for abandoned and homeless animals.',
+      'Community awareness on animal protection and responsible pet ownership.',
+    ]), details: animalWelfareDetails },
 ];
 
 export const faqs = [

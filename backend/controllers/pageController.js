@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { PageLayout, PageSection, SiteImage } from '../models/index.js';
-import { CMS_PAGES, CMS_PAGE_KEYS, BUILTIN_SECTIONS, SECTION_LAYOUTS } from '../config/constants.js';
+import { CMS_PAGE_KEYS, ADMIN_CMS_PAGES, ADMIN_CMS_PAGE_KEYS, BUILTIN_SECTIONS, SECTION_LAYOUTS } from '../config/constants.js';
 import { videoEmbedUrl, builtinFieldsSchema } from '../validators/pageValidators.js';
 import { formatZodIssues } from '../middleware/validate.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -13,6 +13,16 @@ function pageKey(req) {
   const { page } = req.params;
   if (!CMS_PAGE_KEYS.includes(page)) throw ApiError.notFound('Unknown page.');
   return page;
+}
+
+/** Admin page-builder APIs only accept pages that are still managed from the admin panel. */
+function adminPageKey(req) {
+  const page = pageKey(req);
+  assertAdminPage(page);
+  return page;
+}
+function assertAdminPage(page) {
+  if (!ADMIN_CMS_PAGE_KEYS.includes(page)) throw ApiError.forbidden('This page can no longer be managed from the admin panel.');
 }
 
 const defaultEntries = (page) => BUILTIN_SECTIONS[page].map((b) => ({ kind: 'builtin', key: b.key, section: null, visible: true }));
@@ -104,7 +114,7 @@ export async function publicPage(req, res) {
 
 /** Admin preview: the same structure built from drafts (never cached, admin-only). */
 export async function previewPage(req, res) {
-  const page = pageKey(req);
+  const page = adminPageKey(req);
   ok(res, { page, preview: true, entries: await renderPage(page, 'draft') });
 }
 
@@ -129,7 +139,7 @@ async function pageState(page) {
 
 export async function adminListPages(_req, res) {
   const out = [];
-  for (const p of CMS_PAGES) {
+  for (const p of ADMIN_CMS_PAGES) {
     const s = await pageState(p.key);
     out.push({ ...p, hasDraftChanges: s.hasDraftChanges, publishedAt: s.publishedAt, customSections: s.sections.length });
   }
@@ -137,11 +147,11 @@ export async function adminListPages(_req, res) {
 }
 
 export async function adminGetPage(req, res) {
-  const page = pageKey(req);
+  const page = adminPageKey(req);
   const s = await pageState(page);
   const media = await mediaMap(s.sections.map((x) => x.draft));
   ok(res, {
-    ...CMS_PAGES.find((p) => p.key === page),
+    ...ADMIN_CMS_PAGES.find((p) => p.key === page),
     builtins: s.builtins,
     layouts: SECTION_LAYOUTS,
     entries: s.draft,
@@ -159,7 +169,7 @@ async function ensureLayout(page) {
 const customIds = async (page) => (await PageSection.find({ page, key: null }).select('_id').lean()).map((s) => String(s._id));
 
 export async function saveLayout(req, res) {
-  const page = pageKey(req);
+  const page = adminPageKey(req);
   const ids = await customIds(page);
   const layout = await ensureLayout(page);
   layout.draft = normalise(page, req.valid.body.entries, ids); // sections missing from the list (e.g. created meanwhile) are kept
@@ -170,7 +180,7 @@ export async function saveLayout(req, res) {
 
 /** Publishes the page: the draft layout and every section's draft become visible to visitors. */
 export async function publishPage(req, res) {
-  const page = pageKey(req);
+  const page = adminPageKey(req);
   const sections = await PageSection.find({ page });
   const ids = sections.filter((s) => !s.key).map((s) => String(s._id));
   const layout = await ensureLayout(page);
@@ -202,6 +212,7 @@ async function assertMediaExists(content) {
 
 export async function createSection(req, res) {
   const { page, content } = req.valid.body;
+  assertAdminPage(page);
   await assertMediaExists(content);
   const section = await PageSection.create({ page, draft: content, updatedBy: req.admin._id });
   const ids = await customIds(page);
@@ -219,6 +230,7 @@ const byId = (id) => {
 export async function updateSection(req, res) {
   const section = await PageSection.findOne(byId(req.params.id));
   if (!section) throw ApiError.notFound('Section not found.');
+  assertAdminPage(section.page);
   await assertMediaExists(req.valid.body.content);
   section.draft = req.valid.body.content;
   section.updatedBy = req.admin._id;
@@ -228,7 +240,8 @@ export async function updateSection(req, res) {
 
 /** Deleting removes the section from the draft and the live page immediately (the admin confirms first). */
 export async function deleteSection(req, res) {
-  const existing = await PageSection.findOne(byId(req.params.id)).select('key').lean();
+  const existing = await PageSection.findOne(byId(req.params.id)).select('key page').lean();
+  if (existing) assertAdminPage(existing.page);
   if (existing?.key) throw ApiError.badRequest('Built-in sections cannot be deleted. Hide them on the page instead.');
   const section = await PageSection.findOneAndDelete(byId(req.params.id));
   if (!section) throw ApiError.notFound('Section not found.');
@@ -255,7 +268,7 @@ export async function mediaUsage(id) {
 
 /** Saves the draft text of a built-in section (validated against its field spec). */
 export async function updateBuiltin(req, res) {
-  const page = pageKey(req);
+  const page = adminPageKey(req);
   const spec = BUILTIN_SECTIONS[page].find((b) => b.key === req.params.key);
   if (!spec) throw ApiError.notFound('Unknown section.');
   const parsed = builtinFieldsSchema(page, spec.key).safeParse(req.body || {});

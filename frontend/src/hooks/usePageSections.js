@@ -7,9 +7,13 @@ import { api } from '../services/api.js';
  * unpublished draft (the preview API requires an admin session; anyone else silently gets the published page).
  * Returns `entries: null` while loading or on error – callers then show the built-in sections in default order.
  */
+// Pages whose drafts can still be managed (and previewed) from the admin panel. Home, About, Get Involved and
+// Contact are no longer managed there, so they always show their published content.
+const PREVIEWABLE_PAGES = ['services'];
+
 export function usePageSections(page) {
   const { search } = useLocation();
-  const wantsPreview = new URLSearchParams(search).get('preview') === 'draft';
+  const wantsPreview = PREVIEWABLE_PAGES.includes(page) && new URLSearchParams(search).get('preview') === 'draft';
   const [state, setState] = useState({ entries: null, preview: false });
 
   useEffect(() => {

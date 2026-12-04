@@ -9,7 +9,7 @@ import { useFetch } from '../hooks/useFetch.js';
 import { programmeCategories } from '../content/pages.js';
 import PageBuilder from '../components/cms/PageBuilder.jsx';
 
-const categoryPage = { healthcare: '/healthcare', agecare: '/agecare', livelihoods: '/agecare#livelihoods', awareness: '/awareness-advocacy' };
+const categoryPage = { healthcare: '/healthcare', agecare: '/agecare', livelihoods: '/agecare#livelihoods', awareness: '/awareness-advocacy', animals: '/our-services/animal-welfare' };
 
 // Section text comes from MongoDB (Admin → Services Page); the services themselves from Services Management.
 export default function Services() {

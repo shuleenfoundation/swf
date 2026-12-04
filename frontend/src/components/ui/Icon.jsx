@@ -1,7 +1,7 @@
 import {
   Stethoscope, Eye, Brain, MonitorSmartphone, HandHeart, House, PhoneCall, Sun, Activity, HeartHandshake,
   Accessibility, Gift, Info, Users, LifeBuoy, Presentation, UsersRound, Scale, BookOpen, HeartPulse, Sprout,
-  ShieldCheck, Handshake, HandCoins, Building2, Landmark, Leaf, Sparkles, Smile,
+  ShieldCheck, Handshake, HandCoins, Building2, Landmark, Leaf, Sparkles, Smile, PawPrint, Utensils,
 } from 'lucide-react';
 
 // Icon keys stored in the database (Service.icon) map to Lucide components here.
@@ -35,6 +35,8 @@ export const ICONS = {
   leaf: Leaf,
   sparkles: Sparkles,
   smile: Smile,
+  'paw-print': PawPrint,
+  utensils: Utensils,
 };
 
 export default function Icon({ name, ...props }) {

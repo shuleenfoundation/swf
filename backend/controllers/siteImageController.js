@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { SiteImage, Service } from '../models/index.js';
-import { CONTENT_ROLES, IMAGE_PAGES, IMAGE_SECTIONS, SERVICE_IMAGE_RATIO } from '../config/constants.js';
+import { CONTENT_ROLES, IMAGE_PAGES, IMAGE_SECTIONS, SERVICE_IMAGE_RATIO, REMOVED_SERVICE_SLUGS } from '../config/constants.js';
 import { env } from '../config/env.js';
 import { checkDriveImage, extractDriveFileId } from '../utils/driveImage.js';
 import { mediaUsage } from './pageController.js';
@@ -31,7 +31,7 @@ export async function listImages(req, res) {
 async function assertPlacement(page, section) {
   if (!page && !section) return;
   if (!page || !section) throw fieldError(400, 'Choose both a website page and a section, or neither to keep the image in the library.', page ? 'section' : 'page');
-  const known = page === 'service' ? await Service.exists({ slug: section }) : IMAGE_SECTIONS.some((s) => s.page === page && s.section === section);
+  const known = page === 'service' ? !REMOVED_SERVICE_SLUGS.includes(section) && await Service.exists({ slug: section }) : IMAGE_SECTIONS.some((s) => s.page === page && s.section === section);
   if (!known) throw fieldError(400, 'This section does not exist on the selected page.', 'section');
 }
 

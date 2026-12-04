@@ -289,3 +289,19 @@ export const INDIAN_STATES = [
   'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh',
   'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry',
 ];
+
+// ---- Our Leadership (/our-team) ----
+// Photos live in public/images/Img. Ms. Dipali Mendhe's photo is the only woman's; the other three are matched in the
+// order the photos were supplied (file timestamps) – confirm with the foundation before publishing.
+const teamPhoto = (time) => encodeURI(`/images/Img/WhatsApp Image 2026-12-04 at ${time} PM.jpeg`);
+export const teamPage = {
+  eyebrow: 'Our Leadership',
+  title: 'Meet the People Behind Our Mission',
+  intro: 'Meet the dedicated individuals who lead and support Shuleen Welfare Foundation. Their commitment, leadership, and collective efforts help us work towards creating a better and more inclusive society.',
+  members: [
+    { name: 'Ms. Dipali Mendhe', role: 'Founder & Director', photo: teamPhoto('5.08.58'), width: 831, height: 1019 },
+    { name: 'Mr. Devraj Mishra', role: 'Founder & Director', photo: teamPhoto('5.09.17'), width: 665, height: 748 },
+    { name: 'Mr. Dhiraj Mendhe', role: 'Managing Director', photo: teamPhoto('5.09.55'), width: 1086, height: 1032 },
+    { name: 'Mr. Atul Bhosale', role: 'Member', photo: teamPhoto('5.10.53'), width: 686, height: 728 },
+  ],
+};

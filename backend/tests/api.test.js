@@ -77,12 +77,32 @@ describe('health & public content', () => {
     assert.equal(res.headers['x-powered-by'], undefined);
   });
 
-  test('GET /api/services returns the 18 published document services', async () => {
+  test('GET /api/services returns the 19 published services', async () => {
     const res = await request(app).get('/api/services');
     assert.equal(res.status, 200);
-    assert.equal(res.body.data.length, 18);
+    assert.equal(res.body.data.length, 19);
     assert.ok(!res.body.data.some((x) => x.slug === 'mental-health-and-emotional-well-being'));
-    assert.equal(res.body.meta.categories.length, 4);
+    assert.equal(res.body.meta.categories.length, 5);
+  });
+
+  test('Animal Welfare is published in its own category with its own URL', async () => {
+    const res = await request(app).get('/api/services?category=animals');
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.data.map((x) => x.slug), ['animal-welfare']);
+    assert.deepEqual((await request(app).get('/api/services')).body.meta.categories.at(-1), { key: 'animals', label: 'Animal Welfare' });
+    const one = await request(app).get('/api/services/animal-welfare');
+    assert.equal(one.status, 200);
+    assert.equal(one.body.data.title, 'Animal Welfare');
+    assert.equal(one.body.data.icon, 'paw-print');
+    assert.equal(one.body.data.activities.length, 6);
+    const d = one.body.data.details;
+    assert.equal(d.heading, 'Compassion for Every Living Being');
+    assert.equal(d.intro.length, 2);
+    assert.deepEqual(d.initiatives.map((i) => i.title), ['Food & Water Support', 'Medical Care', 'Rescue & Protection', 'Shelter & Safety', 'Adoption Awareness', 'Animal Welfare Awareness']);
+    assert.equal(d.help.length, 5);
+    assert.equal(d.closingTitle, "Together, Let's Make a Difference");
+    assert.equal(d.tagline, 'Care • Compassion • Protection');
+    assert.equal((await request(app).get('/api/services/palliative-care')).body.data.details, undefined, 'other services have no detail content');
   });
 
   test('GET /api/services?category=healthcare filters', async () => {
@@ -568,6 +588,48 @@ describe('content management', () => {
     await request(app).patch('/api/services/mobility-aids').set('Cookie', editorCookie).send({ isActive: true });
   });
 
+  test('service detail-page content can be edited, is validated, and can be removed', async () => {
+    const url = '/api/services/palliative-care';
+    const details = { heading: 'Comfort and Dignity', intro: ['First paragraph.', 'Second paragraph.'], initiatives: [{ title: 'Home visits', text: 'Regular visits.', icon: 'home' }], help: ['Volunteer with us.'], closingTitle: 'Thank you', closingText: '', tagline: '' };
+    let res = await request(app).patch(url).set('Cookie', editorCookie).send({ details });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal((await request(app).get(url)).body.data.details.initiatives[0].icon, 'home');
+    for (const bad of [{ ...details, initiatives: [{ title: '', text: 'x' }] }, { ...details, initiatives: [{ title: 'Ok', icon: 'Bad Icon!' }] }, { ...details, help: Array(13).fill('Too many ways.') }]) {
+      assert.equal((await request(app).patch(url).set('Cookie', editorCookie).send({ details: bad })).status, 400);
+    }
+    res = await request(app).patch(url).set('Cookie', editorCookie).send({ details: { ...details, heading: '<script>x</script>Plain' } });
+    assert.equal(res.body.data.details.heading, 'xPlain', 'tags stripped');
+    res = await request(app).patch(url).set('Cookie', editorCookie).send({ details: null });
+    assert.equal(res.status, 200);
+    assert.equal((await request(app).get(url)).body.data.details, null);
+    await Service.updateOne({ slug: 'palliative-care' }, { $unset: { details: 1 } });
+  });
+
+  test('Mental Health is removed everywhere, even if a published record is still stored', async () => {
+    const MH = 'mental-health-and-emotional-well-being';
+    assert.equal(await Service.countDocuments({ slug: MH }), 0, 'Mental Health must not be seeded');
+    // As on a database seeded/published before the removal.
+    const stale = await Service.create({ slug: MH, category: 'healthcare', order: 3, title: 'Mental Health and Emotional Well-Being', summary: 'Promoting mental and emotional wellness through:', icon: 'brain', isActive: true });
+    try {
+      assert.ok(!(await request(app).get('/api/services')).body.data.some((x) => x.slug === MH));
+      assert.ok(!(await request(app).get('/api/services?category=healthcare')).body.data.some((x) => x.slug === MH));
+      const all = await request(app).get('/api/services?includeInactive=true').set('Cookie', editorCookie);
+      assert.ok(!all.body.data.some((x) => x.slug === MH), 'listed in admin');
+      assert.equal((await request(app).get(`/api/services/${MH}`)).status, 404);
+      assert.equal((await request(app).get(`/api/services/${stale._id}`)).status, 404);
+      assert.equal((await request(app).get(`/api/services/${stale._id}?includeInactive=true`).set('Cookie', editorCookie)).status, 404);
+      assert.equal((await request(app).patch(`/api/services/${stale._id}`).set('Cookie', editorCookie).send({ isActive: true })).status, 404);
+      assert.equal((await request(app).delete(`/api/services/${MH}`).set('Cookie', editorCookie)).status, 404);
+      const body = { slug: MH, category: 'healthcare', title: 'Mental Health', summary: 'Re-created service' };
+      await Service.deleteOne({ _id: stale._id });
+      assert.equal((await request(app).post('/api/services').set('Cookie', editorCookie).send(body)).status, 400);
+      assert.equal((await request(app).patch('/api/services/mobility-aids').set('Cookie', editorCookie).send({ slug: MH })).status, 400);
+      assert.equal(await Service.countDocuments({ slug: MH }), 0);
+    } finally {
+      await Service.deleteOne({ slug: MH });
+    }
+  });
+
   test('contact content validates URLs and map embed domain', async () => {
     const bad = await request(app).put('/api/content/contact').set('Cookie', editorCookie).send({
       organisationName: 'Shuleen Welfare Foundation', website: 'javascript:alert(1)', mapEmbedUrl: 'https://evil.example/maps/embed',
@@ -768,7 +830,7 @@ describe('page builder & media library', () => {
 
   test('page builder APIs require a signed-in content role', async () => {
     assert.equal((await request(app).get('/api/cms/pages')).status, 401);
-    assert.equal((await request(app).post('/api/cms/sections').send({ page: 'home', content: section() })).status, 401);
+    assert.equal((await request(app).post('/api/cms/sections').send({ page: 'services', content: section() })).status, 401);
     assert.equal((await request(app).post('/api/cms/media/upload').set('Content-Type', 'image/png').send(PNG)).status, 401);
   });
 
@@ -800,7 +862,7 @@ describe('page builder & media library', () => {
   });
 
   test('section validation blocks unsafe links, bad colours and empty sections', async () => {
-    const post = (content) => request(app).post('/api/cms/sections').set('Cookie', editor).send({ page: 'home', content });
+    const post = (content) => request(app).post('/api/cms/sections').set('Cookie', editor).send({ page: 'services', content });
     assert.equal((await post(section({ buttons: [{ text: 'Go', url: 'javascript:alert(1)' }] }))).status, 400);
     assert.equal((await post(section({ backgroundColor: 'red' }))).status, 400);
     assert.equal((await post({ layout: 'video', title: 'Film' })).status, 400);
@@ -811,58 +873,57 @@ describe('page builder & media library', () => {
 
   test('a new section is a draft: hidden publicly, visible in preview', async () => {
     const res = await request(app).post('/api/cms/sections').set('Cookie', editor)
-      .send({ page: 'home', content: section({ images: [mediaId], buttons: [{ text: 'Volunteer', url: '/get-involved#volunteer-form' }], backgroundColor: '#163528', textColor: '#faf7f0' }) });
+      .send({ page: 'services', content: section({ images: [mediaId], buttons: [{ text: 'Volunteer', url: '/get-involved#volunteer-form' }], backgroundColor: '#163528', textColor: '#faf7f0' }) });
     assert.equal(res.status, 201, JSON.stringify(res.body));
     sectionId = res.body.data.id;
-    assert.equal((await pub('home')).some((e) => e.kind === 'section'), false);
-    const preview = await request(app).get('/api/cms/pages/home/preview').set('Cookie', editor);
+    assert.equal((await pub('services')).some((e) => e.kind === 'section'), false);
+    const preview = await request(app).get('/api/cms/pages/services/preview').set('Cookie', editor);
     const s = preview.body.data.entries.find((e) => e.id === sectionId);
     assert.equal(s.content.title, 'Our community days');
     assert.equal(s.content.images[0].url, mediaUrl);
-    const state = await request(app).get('/api/cms/pages/home').set('Cookie', editor);
+    const state = await request(app).get('/api/cms/pages/services').set('Cookie', editor);
     assert.equal(state.body.data.hasDraftChanges, true);
     assert.equal(state.body.data.sections[0].status, 'unpublished');
   });
 
   test('publishing makes the section live with resolved image URL', async () => {
-    assert.equal((await request(app).post('/api/cms/pages/home/publish').set('Cookie', editor)).status, 200);
-    const s = (await pub('home')).find((e) => e.id === sectionId);
+    assert.equal((await request(app).post('/api/cms/pages/services/publish').set('Cookie', editor)).status, 200);
+    const s = (await pub('services')).find((e) => e.id === sectionId);
     assert.ok(s, 'section not public');
     assert.equal(s.content.images[0].url, mediaUrl);
     assert.equal(s.content.images[0].alt, 'A test image');
     assert.equal(s.content.buttons[0].url, '/get-involved#volunteer-form');
-    assert.equal((await request(app).get('/api/cms/pages/home').set('Cookie', editor)).body.data.hasDraftChanges, false);
+    assert.equal((await request(app).get('/api/cms/pages/services').set('Cookie', editor)).body.data.hasDraftChanges, false);
   });
 
   test('editing a live section changes only the draft until the next publish', async () => {
     const res = await request(app).patch(`/api/cms/sections/${sectionId}`).set('Cookie', editor).send({ content: section({ title: 'Community days 2027', images: [mediaId] }) });
     assert.equal(res.status, 200);
-    assert.equal((await pub('home')).find((e) => e.id === sectionId).content.title, 'Our community days');
-    await request(app).post('/api/cms/pages/home/publish').set('Cookie', editor);
-    assert.equal((await pub('home')).find((e) => e.id === sectionId).content.title, 'Community days 2027');
+    assert.equal((await pub('services')).find((e) => e.id === sectionId).content.title, 'Our community days');
+    await request(app).post('/api/cms/pages/services/publish').set('Cookie', editor);
+    assert.equal((await pub('services')).find((e) => e.id === sectionId).content.title, 'Community days 2027');
   });
 
-  test('layout: reorder and hide sections (draft first); the hero stays pinned first', async () => {
+  test('layout: reorder and hide sections (draft first); the banner stays pinned first', async () => {
     const entries = [
-      { kind: 'builtin', key: 'intro' }, { kind: 'section', section: sectionId }, { kind: 'builtin', key: 'purpose', visible: false },
-      { kind: 'builtin', key: 'focus' }, { kind: 'builtin', key: 'services' }, { kind: 'builtin', key: 'why' }, { kind: 'builtin', key: 'vision' },
-      { kind: 'builtin', key: 'join' }, { kind: 'builtin', key: 'hero', visible: false }, { kind: 'section', section: '0123456789abcdef01234567' },
+      { kind: 'section', section: sectionId }, { kind: 'builtin', key: 'categories' }, { kind: 'builtin', key: 'cta', visible: false },
+      { kind: 'builtin', key: 'banner', visible: false }, { kind: 'section', section: '0123456789abcdef01234567' },
     ];
-    const res = await request(app).put('/api/cms/pages/home/layout').set('Cookie', editor).send({ entries });
+    const res = await request(app).put('/api/cms/pages/services/layout').set('Cookie', editor).send({ entries });
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body.data.entries.slice(0, 3).map((e) => e.key || 'section'), ['hero', 'intro', 'section']);
-    assert.equal(res.body.data.entries.find((e) => e.key === 'hero').visible, true);
-    assert.equal(res.body.data.entries.length, 9, 'unknown section dropped');
-    assert.ok((await pub('home')).some((e) => e.key === 'purpose'), 'draft leaked to public');
-    await request(app).post('/api/cms/pages/home/publish').set('Cookie', editor);
-    const live = await pub('home');
-    assert.deepEqual(live.slice(0, 3).map((e) => e.key || e.id), ['hero', 'intro', sectionId]);
-    assert.equal(live.some((e) => e.key === 'purpose'), false);
+    assert.deepEqual(res.body.data.entries.slice(0, 3).map((e) => e.key || 'section'), ['banner', 'section', 'categories']);
+    assert.equal(res.body.data.entries.find((e) => e.key === 'banner').visible, true);
+    assert.equal(res.body.data.entries.length, 4, 'unknown section dropped');
+    assert.ok((await pub('services')).some((e) => e.key === 'cta'), 'draft leaked to public');
+    await request(app).post('/api/cms/pages/services/publish').set('Cookie', editor);
+    const live = await pub('services');
+    assert.deepEqual(live.slice(0, 3).map((e) => e.key || e.id), ['banner', sectionId, 'categories']);
+    assert.equal(live.some((e) => e.key === 'cta'), false);
   });
 
   test('saving a layout that omits an existing section keeps that section (appended)', async () => {
-    const extra = await request(app).post('/api/cms/sections').set('Cookie', editor).send({ page: 'about', content: section({ title: 'Kept section' }) });
-    const res = await request(app).put('/api/cms/pages/about/layout').set('Cookie', editor).send({ entries: [{ kind: 'builtin', key: 'intro' }] });
+    const extra = await request(app).post('/api/cms/sections').set('Cookie', editor).send({ page: 'services', content: section({ title: 'Kept section' }) });
+    const res = await request(app).put('/api/cms/pages/services/layout').set('Cookie', editor).send({ entries: [{ kind: 'builtin', key: 'categories' }] });
     assert.equal(res.status, 200);
     assert.equal(res.body.data.entries.at(-1).section, extra.body.data.id);
     assert.equal((await request(app).delete(`/api/cms/sections/${extra.body.data.id}`).set('Cookie', admin)).status, 200);
@@ -871,13 +932,13 @@ describe('page builder & media library', () => {
   test('adding several sections keeps all of them (none dropped from the layout)', async () => {
     const ids = [];
     for (const title of ['First of two', 'Second of two']) {
-      const r = await request(app).post('/api/cms/sections').set('Cookie', editor).send({ page: 'contact', content: section({ title }) });
+      const r = await request(app).post('/api/cms/sections').set('Cookie', editor).send({ page: 'services', content: section({ title }) });
       ids.push(r.body.data.id);
     }
-    const state = await request(app).get('/api/cms/pages/contact').set('Cookie', editor);
-    assert.deepEqual(state.body.data.entries.filter((e) => e.kind === 'section').map((e) => e.section), ids);
-    await request(app).post('/api/cms/pages/contact/publish').set('Cookie', editor);
-    assert.deepEqual((await pub('contact')).filter((e) => e.kind === 'section').map((e) => e.id), ids);
+    const state = await request(app).get('/api/cms/pages/services').set('Cookie', editor);
+    assert.deepEqual(state.body.data.entries.filter((e) => e.kind === 'section').map((e) => e.section).slice(-2), ids);
+    await request(app).post('/api/cms/pages/services/publish').set('Cookie', editor);
+    assert.deepEqual((await pub('services')).filter((e) => e.kind === 'section').map((e) => e.id).slice(-2), ids);
     for (const id of ids) await request(app).delete(`/api/cms/sections/${id}`).set('Cookie', admin);
   });
 
@@ -887,7 +948,7 @@ describe('page builder & media library', () => {
     assert.notEqual(res.body.data.url, mediaUrl);
     assert.equal((await request(app).get(mediaUrl)).status, 404, 'old file removed');
     mediaUrl = res.body.data.url;
-    assert.equal((await pub('home')).find((e) => e.id === sectionId).content.images[0].url, mediaUrl);
+    assert.equal((await pub('services')).find((e) => e.id === sectionId).content.images[0].url, mediaUrl);
   });
 
   test('images used by a section cannot be deleted; editors cannot delete sections', async () => {
@@ -896,11 +957,41 @@ describe('page builder & media library', () => {
     assert.match(del.body.error.message, /used in 1 page section/);
     assert.equal((await request(app).delete(`/api/cms/sections/${sectionId}`).set('Cookie', editor)).status, 403);
     assert.equal((await request(app).delete(`/api/cms/sections/${sectionId}`).set('Cookie', admin)).status, 200);
-    assert.equal((await pub('home')).some((e) => e.kind === 'section'), false, 'deleted section still live');
+    assert.equal((await pub('services')).some((e) => e.kind === 'section'), false, 'deleted section still live');
     assert.equal((await request(app).delete(`/api/images/${mediaId}`).set('Cookie', admin)).status, 200);
     assert.equal((await request(app).get(mediaUrl)).status, 404, 'file not removed');
     assert.equal(await PageSection.countDocuments(), 0);
-    assert.ok(await PageLayout.findOne({ page: 'home' }));
+    assert.ok(await PageLayout.findOne({ page: 'services' }));
+  });
+
+  test('Home, About, Get Involved and Contact cannot be managed through the admin APIs', async () => {
+    // A custom section stored on a locked page before the restriction (content is kept and stays live).
+    const legacy = await PageSection.create({ page: 'about', draft: section({ title: 'Legacy about section' }), published: section({ title: 'Legacy about section' }) });
+    await PageLayout.updateOne({ page: 'about' }, { $set: { page: 'about', published: [{ kind: 'section', section: legacy._id, visible: true }], draft: [{ kind: 'section', section: legacy._id, visible: true }] } }, { upsert: true });
+    const pages = (await request(app).get('/api/cms/pages').set('Cookie', admin)).body.data.map((p) => p.key);
+    assert.deepEqual(pages, ['services']);
+    const meta = (await request(app).get('/api/admin/meta').set('Cookie', admin)).body.data;
+    assert.deepEqual(meta.cmsPages.map((p) => p.key), ['services']);
+    assert.deepEqual(Object.keys(meta.builtinSections), ['services']);
+    for (const page of ['home', 'about', 'get-involved', 'contact']) {
+      for (const cookie of [editor, admin]) {
+        assert.equal((await request(app).get(`/api/cms/pages/${page}`).set('Cookie', cookie)).status, 403, page);
+        assert.equal((await request(app).get(`/api/cms/pages/${page}/preview`).set('Cookie', cookie)).status, 403, page);
+        assert.equal((await request(app).put(`/api/cms/pages/${page}/layout`).set('Cookie', cookie).send({ entries: [] })).status, 403, page);
+        assert.equal((await request(app).post(`/api/cms/pages/${page}/publish`).set('Cookie', cookie)).status, 403, page);
+        assert.equal((await request(app).patch(`/api/cms/pages/${page}/builtins/banner`).set('Cookie', cookie).send({ fields: { title: 'Hacked' } })).status, 403, page);
+        assert.equal((await request(app).post('/api/cms/sections').set('Cookie', cookie).send({ page, content: section() })).status, 400, page);
+      }
+      // Public pages are still served.
+      assert.equal((await request(app).get(`/api/pages/${page}`)).status, 200, page);
+    }
+    assert.equal((await request(app).patch(`/api/cms/sections/${legacy._id}`).set('Cookie', editor).send({ content: section({ title: 'Hacked' }) })).status, 403);
+    assert.equal((await request(app).delete(`/api/cms/sections/${legacy._id}`).set('Cookie', admin)).status, 403);
+    const kept = await PageSection.findById(legacy._id).lean();
+    assert.equal(kept.draft.title, 'Legacy about section');
+    assert.ok((await pub('about')).some((e) => e.id === String(legacy._id)), 'existing content no longer served');
+    await PageSection.deleteOne({ _id: legacy._id });
+    await PageLayout.deleteOne({ page: 'about' });
   });
 });
 
@@ -952,30 +1043,32 @@ describe('database seeder (first deployment)', () => {
     const res = await request(app).get('/api/pages/services');
     assert.deepEqual(res.body.data.entries.map((e) => [e.position, e.key]), [[1, 'banner'], [2, 'categories'], [3, 'cta']]);
     assert.equal(res.body.data.entries[0].fields.title, 'Holistic Care and Support for Senior Citizens');
-    const admin = await request(app).get('/api/cms/pages/home').set('Cookie', editor);
-    const hero = admin.body.data.builtins.find((b) => b.key === 'hero');
-    assert.equal(hero.status, 'published');
-    assert.equal(hero.values.buttons[0].url, '/our-services');
+    const admin = await request(app).get('/api/cms/pages/services').set('Cookie', editor);
+    const cta = admin.body.data.builtins.find((b) => b.key === 'cta');
+    assert.equal(cta.status, 'published');
+    assert.equal(cta.values.buttons[0].url, '/contact-us#enquiry');
+    const home = (await request(app).get('/api/pages/home')).body.data.entries.find((e) => e.key === 'hero');
+    assert.equal(home.fields.buttons[0].url, '/our-services', 'locked pages keep their seeded content');
   });
 
   test('admin edits stay draft until published, and survive re-seeding', async () => {
-    const edit = await request(app).patch('/api/cms/pages/home/builtins/join').set('Cookie', editor).send({ fields: { title: 'Edited by admin' } });
+    const edit = await request(app).patch('/api/cms/pages/services/builtins/cta').set('Cookie', editor).send({ fields: { title: 'Edited by admin' } });
     assert.equal(edit.status, 200, JSON.stringify(edit.body));
-    let live = (await request(app).get('/api/pages/home')).body.data.entries.find((e) => e.key === 'join');
+    let live = (await request(app).get('/api/pages/services')).body.data.entries.find((e) => e.key === 'cta');
     assert.notEqual(live.fields.title, 'Edited by admin');
-    await request(app).post('/api/cms/pages/home/publish').set('Cookie', editor);
-    live = (await request(app).get('/api/pages/home')).body.data.entries.find((e) => e.key === 'join');
+    await request(app).post('/api/cms/pages/services/publish').set('Cookie', editor);
+    live = (await request(app).get('/api/pages/services')).body.data.entries.find((e) => e.key === 'cta');
     assert.equal(live.fields.title, 'Edited by admin');
-    assert.equal(live.fields.buttons.length, 3, 'unedited fields kept');
+    assert.equal(live.fields.buttons.length, 2, 'unedited fields kept');
     await runSeeder({ all: true, log: quiet }); // e.g. a redeploy or `npm run seed`
-    const doc = await PageSection.findOne({ page: 'home', key: 'join' }).lean();
+    const doc = await PageSection.findOne({ page: 'services', key: 'cta' }).lean();
     assert.equal(doc.fieldsPublished.title, 'Edited by admin');
   });
 
   test('built-in fields are validated; built-in sections cannot be deleted', async () => {
-    assert.equal((await request(app).patch('/api/cms/pages/home/builtins/join').set('Cookie', editor).send({ fields: { buttons: [{ text: 'x', url: 'javascript:alert(1)' }] } })).status, 400);
-    assert.equal((await request(app).patch('/api/cms/pages/home/builtins/nope').set('Cookie', editor).send({ fields: {} })).status, 404);
-    const doc = await PageSection.findOne({ page: 'home', key: 'hero' }).lean();
+    assert.equal((await request(app).patch('/api/cms/pages/services/builtins/cta').set('Cookie', editor).send({ fields: { buttons: [{ text: 'x', url: 'javascript:alert(1)' }] } })).status, 400);
+    assert.equal((await request(app).patch('/api/cms/pages/services/builtins/nope').set('Cookie', editor).send({ fields: {} })).status, 404);
+    const doc = await PageSection.findOne({ page: 'services', key: 'banner' }).lean();
     const adminCookie = await login('pages-admin@test.local');
     assert.equal((await request(app).delete(`/api/cms/sections/${doc._id}`).set('Cookie', adminCookie)).status, 400);
   });
@@ -995,6 +1088,43 @@ describe('database seeder (first deployment)', () => {
     assert.deepEqual([hero.width, hero.height, hero.order], [1600, 2133, 1]);
     assert.deepEqual([donate.width, donate.order, donate.alt], [1600, 0, 'Alt written by an admin'], 'admin-edited order/alt kept');
     assert.equal((await runSeeder({ all: true, log: quiet })).inserted, 0, 're-running changes nothing');
+  });
+
+  test('animal-welfare step adds the service to a database seeded before it existed, without touching other services', async () => {
+    await Service.deleteOne({ slug: 'animal-welfare' });
+    await Service.updateOne({ slug: 'physiocare' }, { $set: { title: 'Physiocare (edited by admin)' } });
+    await Service.deleteOne({ slug: 'mobility-aids' }); // deleted by an admin: must not come back
+    const before = await Service.countDocuments();
+    await SeedTracker.updateOne({ key: 'website' }, { $set: { version: 4 } });
+    const r = await runSeeder({ log: quiet });
+    assert.equal(r.inserted, 1);
+    assert.equal(await Service.countDocuments(), before + 1);
+    assert.ok(await Service.exists({ slug: 'animal-welfare', category: 'animals', isActive: true }));
+    assert.equal(await Service.exists({ slug: 'mobility-aids' }), null, 'admin-deleted service re-created');
+    assert.equal((await Service.findOne({ slug: 'physiocare' }).lean()).title, 'Physiocare (edited by admin)');
+    assert.equal((await runSeeder({ log: quiet })).status, 'up-to-date');
+    // Restore for the remaining tests.
+    await Service.updateOne({ slug: 'physiocare' }, { $set: { title: 'Physiocare' } });
+    await Service.create(services.find((x) => x.slug === 'mobility-aids'));
+  });
+
+  test('animal-welfare-details step fills the page content only where it is missing', async () => {
+    // As in a database that got the service before its detail content existed.
+    await Service.updateOne({ slug: 'animal-welfare' }, { $unset: { details: 1 } });
+    await SeedTracker.updateOne({ key: 'website' }, { $set: { version: 5 } });
+    let r = await runSeeder({ log: quiet });
+    assert.equal(r.inserted, 1);
+    let doc = await Service.findOne({ slug: 'animal-welfare' }).lean();
+    assert.equal(doc.details.initiatives.length, 6);
+    assert.equal(doc.title, 'Animal Welfare');
+    // Content written by an admin is never replaced.
+    await Service.updateOne({ slug: 'animal-welfare' }, { $set: { 'details.heading': 'Written by an admin' } });
+    await SeedTracker.updateOne({ key: 'website' }, { $set: { version: 5 } });
+    r = await runSeeder({ log: quiet });
+    assert.equal(r.inserted, 0);
+    doc = await Service.findOne({ slug: 'animal-welfare' }).lean();
+    assert.equal(doc.details.heading, 'Written by an admin');
+    await Service.updateOne({ slug: 'animal-welfare' }, { $set: { 'details.heading': 'Compassion for Every Living Being' } });
   });
 
   test('a photo position already used by an admin image does not break seeding; the admin image stays live', async () => {
@@ -1027,7 +1157,7 @@ describe('database seeder (first deployment)', () => {
     const r = await runSeeder({ log: quiet });
     assert.equal(r.status, 'completed');
     const t = await SeedTracker.findOne({ key: 'website' }).lean();
-    assert.deepEqual(t.steps.slice(-2).map((x) => x.name), ['image-display', 'image-details']);
+    assert.deepEqual(t.steps.slice(-4).map((x) => x.name), ['image-display', 'image-details', 'animal-welfare-service', 'animal-welfare-details']);
     const about = await PageLayout.findOne({ page: 'about' }).lean();
     assert.equal(about.published.find((e) => e.key === 'cta').visible, false, 'admin layout overwritten');
   });

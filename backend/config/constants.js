@@ -49,6 +49,7 @@ export const PROGRAMME_PREFERENCES = [
   'Agecare Programmes',
   'Livelihoods and Resilience',
   'Awareness and Advocacy',
+  'Animal Welfare',
   'Food and nutrition',
   'Medical assistance and medicines',
   'Mobility aids',
@@ -64,8 +65,12 @@ export const SERVICE_CATEGORIES = [
   { key: 'agecare', label: 'Agecare Programmes' },
   { key: 'livelihoods', label: 'Livelihoods and Resilience' },
   { key: 'awareness', label: 'Awareness and Advocacy' },
+  { key: 'animals', label: 'Animal Welfare' },
 ];
 export const SERVICE_CATEGORY_KEYS = SERVICE_CATEGORIES.map((c) => c.key);
+// Services removed from the website. Any record still in a database (e.g. one seeded or published earlier) is never
+// served, listed in the admin, or re-created/renamed to these slugs.
+export const REMOVED_SERVICE_SLUGS = ['mental-health-and-emotional-well-being'];
 
 export const CONTENT_KEYS = ['contact', 'social', 'home', 'about', 'footer'];
 
@@ -138,6 +143,11 @@ export const CMS_PAGES = [
   { key: 'contact', label: 'Contact Page', path: '/contact-us' },
 ];
 export const CMS_PAGE_KEYS = CMS_PAGES.map((p) => p.key);
+// Pages whose layout and section content can no longer be managed from the admin panel. Their stored content is
+// kept and still served publicly; only the admin page-builder APIs refuse them.
+export const ADMIN_LOCKED_PAGE_KEYS = ['home', 'about', 'get-involved', 'contact'];
+export const ADMIN_CMS_PAGES = CMS_PAGES.filter((p) => !ADMIN_LOCKED_PAGE_KEYS.includes(p.key));
+export const ADMIN_CMS_PAGE_KEYS = ADMIN_CMS_PAGES.map((p) => p.key);
 
 // Editable fields of built-in sections. Types: text (one line), textarea, list (lines of text),
 // link ({ text, url }), buttons (up to 4 links), items (repeatable groups with their own fields).

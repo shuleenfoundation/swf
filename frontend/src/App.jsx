@@ -7,6 +7,7 @@ import { Loading } from './components/ui/States.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 
 const About = lazy(() => import('./pages/About.jsx'));
+const OurTeam = lazy(() => import('./pages/OurTeam.jsx'));
 const Services = lazy(() => import('./pages/Services.jsx'));
 const ServiceDetail = lazy(() => import('./pages/ServiceDetail.jsx'));
 const Healthcare = lazy(() => import('./pages/Healthcare.jsx'));
@@ -27,7 +28,6 @@ const SubmissionList = lazy(() => import('./admin/pages/SubmissionList.jsx'));
 const SubmissionDetail = lazy(() => import('./admin/pages/SubmissionDetail.jsx'));
 const ServicesAdmin = lazy(() => import('./admin/pages/ServicesAdmin.jsx'));
 const ImagesAdmin = lazy(() => import('./admin/pages/ImagesAdmin.jsx'));
-const PageManager = lazy(() => import('./admin/pages/PageManager.jsx'));
 const MediaLibrary = lazy(() => import('./admin/pages/MediaLibrary.jsx'));
 const FaqsAdmin = lazy(() => import('./admin/pages/FaqsAdmin.jsx'));
 const ContentAdmin = lazy(() => import('./admin/pages/ContentAdmin.jsx'));
@@ -58,6 +58,7 @@ export default function App() {
         <Route element={<PublicLayout />}>
           <Route index element={<Home />} />
           <Route path="about-us" element={<About />} />
+          <Route path="our-team" element={<OurTeam />} />
           <Route path="our-services" element={<Services />} />
           <Route path="our-services/:slug" element={<ServiceDetail />} />
           <Route path="healthcare" element={<Healthcare />} />
@@ -91,7 +92,6 @@ export default function App() {
           <Route path="donation-settings" element={guard(<DonationSettingsAdmin />, ['superadmin'])} />
           <Route path="services" element={<ServicesAdmin />} />
           <Route path="images" element={<ImagesAdmin />} />
-          <Route path="pages/:page" element={<PageManager />} />
           <Route path="media" element={<MediaLibrary />} />
           <Route path="faqs" element={<FaqsAdmin />} />
           <Route path="content" element={<ContentAdmin />} />
