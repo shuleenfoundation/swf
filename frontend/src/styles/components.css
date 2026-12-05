@@ -533,6 +533,11 @@
 /* Programme page sections with a small photo beside the number and title (reuses the service card thumbnail) */
 .programme__head { margin-bottom: 1rem; align-items: center; }
 .programme__head h2 { margin: 0; }
+/* Programme photo below the heading (Healthcare, Agecare and Awareness programme sections) */
+.programme__media { display: block; width: 100%; max-width: 400px; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 12px; background: var(--cream-2); box-shadow: 0 0 0 1px var(--line); margin: 1.1rem 0 1.25rem; }
+@media (max-width: 600px) { .programme__media { max-width: 100%; margin: 1rem 0 1.1rem; } }
+/* Same size when the photo is a managed photo frame in the right column (Agecare – Elder Self-Help Groups) */
+.photo.programme__media { margin-top: 0; }
 /* Disaster Management phases: a small photo beside each point (same thumbnail style as the service cards) */
 .point-list { gap: 0.85rem; margin-top: 1rem; }
 .point-list li.has-thumb { display: flex; align-items: center; gap: 0.85rem; padding-left: 0; }

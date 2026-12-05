@@ -3,8 +3,10 @@ import Icon from './Icon.jsx';
 /**
  * Detailed programme section used on the Healthcare / Agecare / Awareness pages.
  * With `thumb` ({ src, alt }) a small photo replaces the icon, beside the number and title (as on the service cards).
+ * With `thumbLayout="stacked"` the photo instead sits below the title, at a medium size, above the description
+ * (without a `thumb`, the stacked layout shows just the number and title, no icon).
  */
-export default function ProgrammeBlock({ index, id, icon, title, tagline, intro = [], listLabel, items = [], outcome, thumb, children }) {
+export default function ProgrammeBlock({ index, id, icon, title, tagline, intro = [], listLabel, items = [], outcome, thumb, thumbLayout, children }) {
   const paras = Array.isArray(intro) ? intro : [intro];
   const heading = (
     <h2 id={`${id}-title`} style={{ fontSize: 'var(--fs-xl)' }}>
@@ -15,7 +17,23 @@ export default function ProgrammeBlock({ index, id, icon, title, tagline, intro 
   return (
     <article id={id} className="programme reveal" aria-labelledby={`${id}-title`}>
       <div>
-        {thumb ? (
+        {thumbLayout === 'stacked' ? (
+          <>
+            {index && <span className="programme__index">{String(index).padStart(2, '0')}</span>}
+            {heading}
+            {thumb && <img
+              className="programme__media"
+              src={thumb.src}
+              srcSet={thumb.wideSmall ? `${thumb.src} 180w, ${thumb.wideSmall} 600w` : undefined}
+              sizes={thumb.wideSmall ? '(max-width: 600px) 92vw, 400px' : undefined}
+              alt={thumb.alt}
+              width="400"
+              height="250"
+              loading="lazy"
+              decoding="async"
+            />}
+          </>
+        ) : thumb ? (
           <div className="service-card__head programme__head">
             <img className="service-card__thumb" src={thumb.src} alt={thumb.alt} width="80" height="80" loading="lazy" decoding="async" />
             <div>

@@ -17,7 +17,7 @@ per service across the site). The one section without a matching service uses:
 
 | File | Section | Source photo |
 |---|---|---|
-| financial-digital-thumb.jpg (180×180) | Agecare – Financial and Digital Empowerment | https://www.pexels.com/photo/an-elderly-man-using-his-mobile-phone-while-holding-a-credit-card-5708217/ |
+| financial-digital-thumb.jpg (180×180), financial-digital-thumb-600.jpg (600×375, same photo) | Agecare – Financial and Digital Empowerment | https://www.pexels.com/photo/an-elderly-man-using-his-mobile-phone-while-holding-a-credit-card-5708217/ |
 
 Disaster Management phase points (Agecare page), 180×180 px thumbnails. Points without a file below reuse a service
 thumbnail from ../services (training workshops, elder help desk, disaster management, primary healthcare).

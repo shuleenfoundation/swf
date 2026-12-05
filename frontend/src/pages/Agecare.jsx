@@ -21,16 +21,16 @@ export default function Agecare() {
 
       <section className="section section--white">
         <div className="container">
-          <ProgrammeBlock {...senior} thumb={programmeSectionThumbs[senior.id]}>
+          <ProgrammeBlock {...senior} thumb={programmeSectionThumbs[senior.id]} thumbLayout="stacked">
             <PhotoFrame page="agecare" section="senior-care" optional ratio="16 / 10" className="photo--spaced" />
           </ProgrammeBlock>
-          <ProgrammeBlock {...active} thumb={programmeSectionThumbs[active.id]}>
+          <ProgrammeBlock {...active} thumb={programmeSectionThumbs[active.id]} thumbLayout="stacked">
             <PhotoFrame page="agecare" section="active-ageing" optional ratio="16 / 10" className="photo--spaced" />
           </ProgrammeBlock>
-          <ProgrammeBlock {...shg} thumb={programmeSectionThumbs[shg.id]}>
-            <PhotoFrame page="agecare" section="livelihoods" alt="Senior citizens participating in a self-help group meeting" icon="users" tone="sand" caption="Mutual support and savings" ratio="16 / 9" />
+          <ProgrammeBlock {...shg} thumbLayout="stacked">
+            <PhotoFrame page="agecare" section="livelihoods" alt="Senior citizens participating in a self-help group meeting" icon="users" tone="sand" caption="Mutual support and savings" ratio="16 / 10" className="programme__media" />
           </ProgrammeBlock>
-          <ProgrammeBlock {...financial} thumb={programmeSectionThumbs[financial.id]}>
+          <ProgrammeBlock {...financial} thumb={programmeSectionThumbs[financial.id]} thumbLayout="stacked">
             <PhotoFrame page="agecare" section="financial-digital" optional ratio="16 / 10" className="photo--spaced" />
           </ProgrammeBlock>
         </div>

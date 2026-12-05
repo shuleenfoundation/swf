@@ -19,7 +19,7 @@ export default function Awareness() {
       <section className="section section--white">
         <div className="container">
           {awareness.sections.map((s, i) => (
-            <ProgrammeBlock key={s.id} index={i + 1} {...s} thumb={programmeSectionThumbs[s.id]}>
+            <ProgrammeBlock key={s.id} index={i + 1} {...s} thumb={programmeSectionThumbs[s.id]} thumbLayout="stacked">
               <PhotoFrame page="awareness" section={s.id} optional ratio="16 / 10" className="photo--spaced" />
             </ProgrammeBlock>
           ))}

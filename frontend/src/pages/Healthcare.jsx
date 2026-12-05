@@ -20,7 +20,7 @@ export default function Healthcare() {
       <section className="section section--white">
         <div className="container">
           {healthcare.programmes.map((p, i) => (
-            <ProgrammeBlock key={p.id} index={i + 1} {...p} items={p.activities} thumb={programmeSectionThumbs[p.id]}>
+            <ProgrammeBlock key={p.id} index={i + 1} {...p} items={p.activities} thumb={programmeSectionThumbs[p.id]} thumbLayout="stacked">
               <PhotoFrame page="healthcare" section={p.id} optional ratio="16 / 10" className="photo--spaced" />
             </ProgrammeBlock>
           ))}

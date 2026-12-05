@@ -7,22 +7,24 @@ import { serviceImages } from './serviceImages.js';
 // Small photo for each service section on the programme pages, keyed by section id. Sections that correspond to a
 // service reuse that service's card thumbnail, so each service has the same photo everywhere on the site.
 const fromService = (slug) => ({ src: serviceImages[slug].src, alt: serviceImages[slug].alt });
+// Programme sections show a medium photo below the heading: `wideSmall` (same photo, 600 px) keeps it sharp via srcset.
+const withWide = (slug) => ({ ...fromService(slug), wideSmall: serviceImages[slug].wideSmall });
 export const programmeSectionThumbs = {
   // Healthcare
-  'primary-healthcare': fromService('primary-healthcare'),
-  'vision-restoration-and-correction': fromService('vision-restoration-and-correction'),
-  telehealth: fromService('telehealth-services'),
-  'palliative-care': fromService('palliative-care'),
+  'primary-healthcare': withWide('primary-healthcare'),
+  'vision-restoration-and-correction': withWide('vision-restoration-and-correction'),
+  telehealth: withWide('telehealth-services'),
+  'palliative-care': withWide('palliative-care'),
   // Agecare & Livelihoods
-  'senior-care': fromService('senior-care-homes'),
-  'active-ageing': fromService('active-ageing-centres'),
-  livelihoods: fromService('elder-self-help-groups'),
-  'financial-digital': { src: '/images/programmes/financial-digital-thumb.jpg', alt: 'Older man using his phone with a bank card in hand' },
+  'senior-care': withWide('senior-care-homes'),
+  'active-ageing': withWide('active-ageing-centres'),
+  livelihoods: withWide('elder-self-help-groups'),
+  'financial-digital': { src: '/images/programmes/financial-digital-thumb.jpg', wideSmall: '/images/programmes/financial-digital-thumb-600.jpg', alt: 'Older man using his phone with a bank card in hand' },
   // Awareness & Advocacy
-  workshops: fromService('awareness-and-training-workshops'),
-  intergenerational: fromService('intergenerational-engagement'),
-  rights: fromService('policy-advocacy'),
-  research: fromService('research-and-knowledge-development'),
+  workshops: withWide('awareness-and-training-workshops'),
+  intergenerational: withWide('intergenerational-engagement'),
+  rights: withWide('policy-advocacy'),
+  research: withWide('research-and-knowledge-development'),
 };
 
 // Small photo for each point of the Disaster Management phases (Agecare page), keyed by the point's text. Points whose
