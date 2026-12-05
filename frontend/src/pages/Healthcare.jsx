@@ -1,6 +1,6 @@
 import Seo from '../components/Seo.jsx';
 import PageHero from '../components/ui/PageHero.jsx';
-import { programmeImages } from '../content/programmeImages.js';
+import { programmeImages, programmeSectionThumbs } from '../content/programmeImages.js';
 import ProgrammeBlock from '../components/ui/ProgrammeBlock.jsx';
 import SectionHead from '../components/ui/SectionHead.jsx';
 import PhotoFrame from '../components/ui/PhotoFrame.jsx';
@@ -20,7 +20,7 @@ export default function Healthcare() {
       <section className="section section--white">
         <div className="container">
           {healthcare.programmes.map((p, i) => (
-            <ProgrammeBlock key={p.id} index={i + 1} {...p} items={p.activities}>
+            <ProgrammeBlock key={p.id} index={i + 1} {...p} items={p.activities} thumb={programmeSectionThumbs[p.id]}>
               <PhotoFrame page="healthcare" section={p.id} optional ratio="16 / 10" className="photo--spaced" />
             </ProgrammeBlock>
           ))}

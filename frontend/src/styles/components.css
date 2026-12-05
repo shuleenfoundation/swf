@@ -517,3 +517,36 @@
 /* Smallest phones (<375px): long single words in page titles (e.g. "Intergenerational") must not overflow */
 .page-hero h1 { overflow-wrap: break-word; hyphens: auto; }
 @media (max-width: 374px) { .page-hero h1 { font-size: 2rem; } }
+/* Additional photos on a service page (e.g. Animal Welfare): same frame as the main service photo, with a short caption */
+.service-side { display: grid; gap: clamp(1.5rem, 3vw, 2rem); align-content: start; min-width: 0; }
+.service-extra { margin: 0; }
+.service-extra .service-photo { margin-bottom: 0.6rem; }
+.service-extra figcaption { font-size: var(--fs-sm); color: var(--muted); line-height: 1.5; }
+/* "How You Can Help" with a photo: text + ways to help + buttons beside the photo (stacked on phones) */
+.help-split .section-head { margin-bottom: 1.5rem; }
+.help-split .section-head .lead { margin: 0.9rem 0 0; }
+.help-split .check-list { gap: 0.75rem; }
+.help-actions { margin-top: clamp(1.75rem, 3vw, 2.25rem); }
+.help-photo { --ratio: 4 / 3; margin: 0; max-width: 640px; }
+@media (max-width: 899px) { .help-photo { --ratio: 16 / 10; } }
+.service-side .service-extra { max-width: 560px; }
+/* Programme page sections with a small photo beside the number and title (reuses the service card thumbnail) */
+.programme__head { margin-bottom: 1rem; align-items: center; }
+.programme__head h2 { margin: 0; }
+/* Disaster Management phases: a small photo beside each point (same thumbnail style as the service cards) */
+.point-list { gap: 0.85rem; margin-top: 1rem; }
+.point-list li.has-thumb { display: flex; align-items: center; gap: 0.85rem; padding-left: 0; }
+.point-list li.has-thumb::before { display: none; }
+.point-list .point-thumb { width: 68px; height: 68px; border-radius: 10px; }
+/* Home "What We Do" / "Our Services" cards: service thumbnail in the icon's place, above the title */
+.card-thumb { display: block; margin-bottom: 1.1rem; }
+/* Home "Our Services" cards only: medium, full-width photo above the heading (same rounded corners and outline) */
+.card-thumb--media { width: 100%; height: 150px; border-radius: 12px; margin-bottom: 1.25rem; }
+@media (max-width: 1024px) { .card-thumb--media { height: 140px; } }
+@media (max-width: 600px) { .card-thumb--media { height: 170px; } }
+@media (max-width: 400px) { .card-thumb--media { width: 100%; height: 150px; } }
+/* Home "What We Do" cards only: medium photo, a little smaller than the Our Services cards */
+.card-thumb--focus { width: 100%; height: 132px; border-radius: 12px; margin-bottom: 1.1rem; }
+@media (max-width: 1024px) { .card-thumb--focus { height: 124px; } }
+@media (max-width: 600px) { .card-thumb--focus { height: 160px; } }
+@media (max-width: 400px) { .card-thumb--focus { width: 100%; height: 140px; } }

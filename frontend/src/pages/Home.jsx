@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Compass, Eye as EyeIcon, Target, HeartHandshake, ShieldCheck, Users } from 'lucide-react';
 import Seo from '../components/Seo.jsx';
 import Icon from '../components/ui/Icon.jsx';
+import { homeCardThumbs } from '../content/programmeImages.js';
 import PhotoFrame from '../components/ui/PhotoFrame.jsx';
 import SectionHead from '../components/ui/SectionHead.jsx';
 import CtaBand from '../components/ui/CtaBand.jsx';
@@ -94,7 +95,9 @@ export default function Home() {
                 <div className="grid grid-4">
                   {f.items.map((item, i) => (
                     <CmsLink key={`${item.title}-${i}`} to={item.url || '/our-services'} className="card card--hover card--link reveal">
-                      <span className="icon-badge"><Icon name={item.icon} /></span>
+                      {homeCardThumbs[item.url]
+                        ? <img className="service-card__thumb card-thumb card-thumb--focus" src={homeCardThumbs[item.url].src} srcSet={`${homeCardThumbs[item.url].src} 180w, ${homeCardThumbs[item.url].wideSmall} 600w`} sizes="(max-width: 600px) 92vw, 260px" alt={homeCardThumbs[item.url].alt} width="260" height="132" loading="lazy" decoding="async" />
+                        : <span className="icon-badge"><Icon name={item.icon} /></span>}
                       <span className="num">{String(i + 1).padStart(2, '0')}</span>
                       <h3>{item.title}</h3>
                       <p className="muted">{item.text}</p>
@@ -121,7 +124,9 @@ export default function Home() {
                 <div className="grid grid-4">
                   {f.items.map((c, i) => (
                     <CmsLink key={`${c.title}-${i}`} to={c.url || '/our-services'} className="card card--hover card--link reveal">
-                      <span className="icon-badge icon-badge--gold"><Icon name={c.icon} /></span>
+                      {homeCardThumbs[c.url]
+                        ? <img className="service-card__thumb card-thumb card-thumb--media" src={homeCardThumbs[c.url].src} srcSet={`${homeCardThumbs[c.url].src} 180w, ${homeCardThumbs[c.url].wideSmall} 600w`} sizes="(max-width: 600px) 92vw, 300px" alt={homeCardThumbs[c.url].alt} width="300" height="150" loading="lazy" decoding="async" />
+                        : <span className="icon-badge icon-badge--gold"><Icon name={c.icon} /></span>}
                       <h3>{c.title}</h3>
                       <p className="muted">{c.text}</p>
                       <span className="link-arrow">{f.itemLinkText} <ArrowRight aria-hidden="true" /></span>

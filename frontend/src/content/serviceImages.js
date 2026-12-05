@@ -10,6 +10,30 @@ const img = (slug, alt) => [slug, {
   alt,
 }];
 
+// Optional extra photos for a service's detail page, by position: `side` (below the "More in …" panel) and
+// `help` (in the "How You Can Help" section). Same 16:10 files (1000 px + 600 px) and credits as above.
+const extra = (name, alt, caption) => ({ src: `/images/services/${name}-wide.jpg`, srcSmall: `/images/services/${name}-wide-600.jpg`, alt, caption });
+export const serviceExtraImages = {
+  'animal-welfare': {
+    side: extra('animal-welfare-vet-care', 'Veterinary team examining a rescued dog', 'Timely veterinary care helps injured and sick animals recover.'),
+    help: extra('animal-welfare-feeding', 'Volunteer bringing food to a large group of stray dogs at an outdoor shelter', 'Regular food and clean water keep stray animals healthy.'),
+  },
+};
+
+// Small photos for the "Our Initiatives" cards on a service page, keyed by initiative title (180×180 px, shown at
+// 72–80 px). An initiative whose title has no photo here (e.g. renamed in the admin) keeps its icon.
+const initiative = (file, alt) => ({ src: `/images/services/animal-welfare-initiative-${file}.jpg`, alt });
+export const serviceInitiativeImages = {
+  'animal-welfare': {
+    'Food & Water Support': initiative('food-water', 'Dog drinking clean water from a bowl'),
+    'Medical Care': initiative('medical-care', 'Veterinarian checking a dog with a stethoscope'),
+    'Rescue & Protection': initiative('rescue', 'Rescued puppy held safely in a person’s arms'),
+    'Shelter & Safety': initiative('shelter', 'Dog standing safely inside a shelter enclosure'),
+    'Adoption Awareness': initiative('adoption', 'Dog wearing an “Adopt me” bandana at an adoption event'),
+    'Animal Welfare Awareness': initiative('awareness', 'Volunteers in volunteer T-shirts playing with a happy dog'),
+  },
+};
+
 export const serviceImages = Object.fromEntries([
   img('primary-healthcare', "Healthcare worker checking an elderly man's blood pressure"),
   img('vision-restoration-and-correction', "Eye specialist examining a patient's eyes"),

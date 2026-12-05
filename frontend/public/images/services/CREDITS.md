@@ -26,3 +26,21 @@ the foundation's own beneficiaries or activities. Each photo is used in two crop
 | policy-advocacy.jpg | https://www.pexels.com/photo/diverse-audience-in-a-seattle-community-meeting-30712158/ |
 | research-and-knowledge-development.jpg | https://www.pexels.com/photo/a-team-looking-at-the-papers-7698799/ |
 | animal-welfare.jpg | https://www.pexels.com/photo/crop-volunteer-caressing-adorable-dog-with-tongue-out-6568946/ |
+
+Additional photos on the Animal Welfare page (16:10, `-wide.jpg` 1000 px and `-wide-600.jpg` 600 px):
+
+| File | Source photo |
+|---|---|
+| animal-welfare-vet-care-wide.jpg | https://www.pexels.com/photo/a-doctor-looking-the-dog-7470754/ |
+| animal-welfare-feeding-wide.jpg | https://www.pexels.com/photo/volunteer-feeding-stray-dogs-at-animal-shelter-outdoors-35231858/ |
+
+Animal Welfare "Our Initiatives" card thumbnails (180×180 px, shown at 72–80 px):
+
+| File | Initiative | Source photo |
+|---|---|---|
+| animal-welfare-initiative-food-water.jpg | Food & Water Support | https://www.pexels.com/photo/white-and-brown-short-coated-dog-in-blue-plastic-bucket-790616/ |
+| animal-welfare-initiative-medical-care.jpg | Medical Care | https://www.pexels.com/photo/a-vet-checking-a-sick-rough-collie-6235231/ |
+| animal-welfare-initiative-rescue.jpg | Rescue & Protection | https://www.pexels.com/photo/a-person-holding-a-puppy-4436390/ |
+| animal-welfare-initiative-shelter.jpg | Shelter & Safety | https://www.pexels.com/photo/cute-dog-standing-behind-fence-16465597/ |
+| animal-welfare-initiative-adoption.jpg | Adoption Awareness | https://www.pexels.com/photo/dogs-for-adoption-16652378/ |
+| animal-welfare-initiative-awareness.jpg | Animal Welfare Awareness | https://www.pexels.com/photo/a-man-and-a-woman-playing-with-a-dog-7474473/ |

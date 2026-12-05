@@ -1,17 +1,35 @@
 import Icon from './Icon.jsx';
 
-/** Detailed programme section used on the Healthcare / Agecare / Awareness pages. */
-export default function ProgrammeBlock({ index, id, icon, title, tagline, intro = [], listLabel, items = [], outcome, children }) {
+/**
+ * Detailed programme section used on the Healthcare / Agecare / Awareness pages.
+ * With `thumb` ({ src, alt }) a small photo replaces the icon, beside the number and title (as on the service cards).
+ */
+export default function ProgrammeBlock({ index, id, icon, title, tagline, intro = [], listLabel, items = [], outcome, thumb, children }) {
   const paras = Array.isArray(intro) ? intro : [intro];
+  const heading = (
+    <h2 id={`${id}-title`} style={{ fontSize: 'var(--fs-xl)' }}>
+      {title}
+      {tagline && <span style={{ display: 'block', fontSize: '0.62em', color: 'var(--gold-600)', fontWeight: 500, marginTop: '0.35rem' }}>{tagline}</span>}
+    </h2>
+  );
   return (
     <article id={id} className="programme reveal" aria-labelledby={`${id}-title`}>
       <div>
-        {index && <span className="programme__index">{String(index).padStart(2, '0')}</span>}
-        <span className="icon-badge"><Icon name={icon} /></span>
-        <h2 id={`${id}-title`} style={{ fontSize: 'var(--fs-xl)' }}>
-          {title}
-          {tagline && <span style={{ display: 'block', fontSize: '0.62em', color: 'var(--gold-600)', fontWeight: 500, marginTop: '0.35rem' }}>{tagline}</span>}
-        </h2>
+        {thumb ? (
+          <div className="service-card__head programme__head">
+            <img className="service-card__thumb" src={thumb.src} alt={thumb.alt} width="80" height="80" loading="lazy" decoding="async" />
+            <div>
+              {index && <span className="programme__index">{String(index).padStart(2, '0')}</span>}
+              {heading}
+            </div>
+          </div>
+        ) : (
+          <>
+            {index && <span className="programme__index">{String(index).padStart(2, '0')}</span>}
+            <span className="icon-badge"><Icon name={icon} /></span>
+            {heading}
+          </>
+        )}
         {paras.map((p) => <p key={p} className="muted">{p}</p>)}
       </div>
       <div>

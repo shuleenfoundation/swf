@@ -1,6 +1,6 @@
 import Seo from '../components/Seo.jsx';
 import PageHero from '../components/ui/PageHero.jsx';
-import { programmeImages } from '../content/programmeImages.js';
+import { programmeImages, programmeSectionThumbs } from '../content/programmeImages.js';
 import ProgrammeBlock from '../components/ui/ProgrammeBlock.jsx';
 import PhotoFrame from '../components/ui/PhotoFrame.jsx';
 import CtaBand from '../components/ui/CtaBand.jsx';
@@ -19,7 +19,7 @@ export default function Awareness() {
       <section className="section section--white">
         <div className="container">
           {awareness.sections.map((s, i) => (
-            <ProgrammeBlock key={s.id} index={i + 1} {...s}>
+            <ProgrammeBlock key={s.id} index={i + 1} {...s} thumb={programmeSectionThumbs[s.id]}>
               <PhotoFrame page="awareness" section={s.id} optional ratio="16 / 10" className="photo--spaced" />
             </ProgrammeBlock>
           ))}
