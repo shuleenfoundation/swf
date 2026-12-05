@@ -2,11 +2,12 @@ import { Router } from 'express';
 import { validate } from '../middleware/validate.js';
 import { requireAuth, requireRole, optionalAuth } from '../middleware/auth.js';
 import { CONTENT_ROLES, SUBMISSION_ROLES } from '../config/constants.js';
-import { serviceSchema, serviceUpdateSchema, faqSchema, faqUpdateSchema, siteImageSchema, siteImageUpdateSchema } from '../validators/adminValidators.js';
+import { serviceSchema, serviceUpdateSchema, faqSchema, faqUpdateSchema, siteImageSchema, siteImageUpdateSchema, teamMemberSchema, teamMemberUpdateSchema, activitySchema, activityUpdateSchema } from '../validators/adminValidators.js';
 import * as services from '../controllers/serviceController.js';
 import * as faqs from '../controllers/faqController.js';
 import * as content from '../controllers/contentController.js';
 import * as images from '../controllers/siteImageController.js';
+import * as team from '../controllers/teamController.js';
 
 const editors = [requireAuth, requireRole(CONTENT_ROLES)];
 
@@ -22,6 +23,19 @@ export const faqRoutes = Router()
   .post('/', editors, validate(faqSchema), faqs.createFaq)
   .patch('/:id', editors, validate(faqUpdateSchema), faqs.updateFaq)
   .delete('/:id', editors, faqs.deleteFaq);
+
+// Our Team page (public lists; editors manage)
+export const teamRoutes = Router()
+  .get('/', optionalAuth, team.listTeam)
+  .post('/', editors, validate(teamMemberSchema), team.createTeamMember)
+  .patch('/:id', editors, validate(teamMemberUpdateSchema), team.updateTeamMember)
+  .delete('/:id', editors, team.deleteTeamMember);
+
+export const activityRoutes = Router()
+  .get('/', optionalAuth, team.listActivities)
+  .post('/', editors, validate(activitySchema), team.createActivity)
+  .patch('/:id', editors, validate(activityUpdateSchema), team.updateActivity)
+  .delete('/:id', editors, team.deleteActivity);
 
 export const contentRoutes = Router()
   .get('/', content.getAllContent)

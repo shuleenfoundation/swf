@@ -1,5 +1,6 @@
 import Seo from '../components/Seo.jsx';
 import PageHero from '../components/ui/PageHero.jsx';
+import { programmeImages, programmeSectionThumbs, disasterPointThumbs } from '../content/programmeImages.js';
 import ProgrammeBlock from '../components/ui/ProgrammeBlock.jsx';
 import PhotoFrame from '../components/ui/PhotoFrame.jsx';
 import Icon from '../components/ui/Icon.jsx';
@@ -12,7 +13,7 @@ export default function Agecare() {
   return (
     <>
       <Seo title="Agecare, Livelihoods and Community Resilience" description="Senior care and residential support, active ageing, elder self-help groups, financial and digital empowerment, and disaster management for older people." />
-      <PageHero eyebrow="Agecare, Livelihoods and Community Resilience" title={agecare.title} intro={agecare.intro} crumbs={[{ label: 'Our Services', to: '/our-services' }, { label: 'Agecare & Livelihoods' }]}>
+      <PageHero eyebrow="Agecare, Livelihoods and Community Resilience" title={agecare.title} intro={agecare.intro} crumbs={[{ label: 'Our Services', to: '/our-services' }, { label: 'Agecare & Livelihoods' }]} image={programmeImages.agecare}>
         <nav aria-label="On this page" className="pill-nav" style={{ marginTop: '1.75rem' }}>
           {toc.map((p) => <a key={p.id} href={`#${p.id}`}>{p.title}</a>)}
         </nav>
@@ -20,16 +21,16 @@ export default function Agecare() {
 
       <section className="section section--white">
         <div className="container">
-          <ProgrammeBlock {...senior}>
+          <ProgrammeBlock {...senior} thumb={programmeSectionThumbs[senior.id]} thumbLayout="stacked">
             <PhotoFrame page="agecare" section="senior-care" optional ratio="16 / 10" className="photo--spaced" />
           </ProgrammeBlock>
-          <ProgrammeBlock {...active}>
+          <ProgrammeBlock {...active} thumb={programmeSectionThumbs[active.id]} thumbLayout="stacked">
             <PhotoFrame page="agecare" section="active-ageing" optional ratio="16 / 10" className="photo--spaced" />
           </ProgrammeBlock>
-          <ProgrammeBlock {...shg}>
-            <PhotoFrame page="agecare" section="livelihoods" alt="Senior citizens participating in a self-help group meeting" icon="users" tone="sand" caption="Mutual support and savings" ratio="16 / 9" />
+          <ProgrammeBlock {...shg} thumbLayout="stacked">
+            <PhotoFrame page="agecare" section="livelihoods" alt="Senior citizens participating in a self-help group meeting" icon="users" tone="sand" caption="Mutual support and savings" ratio="16 / 10" className="programme__media" />
           </ProgrammeBlock>
-          <ProgrammeBlock {...financial}>
+          <ProgrammeBlock {...financial} thumb={programmeSectionThumbs[financial.id]} thumbLayout="stacked">
             <PhotoFrame page="agecare" section="financial-digital" optional ratio="16 / 10" className="photo--spaced" />
           </ProgrammeBlock>
         </div>
@@ -49,7 +50,14 @@ export default function Agecare() {
                 <span className="icon-badge icon-badge--gold"><Icon name={ph.icon} /></span>
                 <span className="num" style={{ fontFamily: 'var(--font-serif)', color: 'var(--gold-600)' }}>Phase {i + 1}</span>
                 <h3>{ph.title}</h3>
-                <ul className="dot-list">{ph.items.map((x) => <li key={x}>{x}</li>)}</ul>
+                <ul className="dot-list point-list">
+                  {ph.items.map((x) => (
+                    <li key={x} className={disasterPointThumbs[x] ? 'has-thumb' : undefined}>
+                      {disasterPointThumbs[x] && <img className="service-card__thumb point-thumb" src={disasterPointThumbs[x].src} alt={disasterPointThumbs[x].alt} width="68" height="68" loading="lazy" decoding="async" />}
+                      <span>{x}</span>
+                    </li>
+                  ))}
+                </ul>
               </article>
             ))}
           </div>

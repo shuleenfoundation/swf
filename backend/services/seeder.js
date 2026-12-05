@@ -9,8 +9,8 @@
 //   The unique indexes behind every stable id make duplicates impossible even if a lock went stale.
 import os from 'node:os';
 import mongoose from 'mongoose';
-import { Service, FAQ, WebsiteContent, SiteImage, PageLayout, PageSection, SeedTracker } from '../models/index.js';
-import { services, faqs, defaultContent, siteImages, animalWelfareDetails } from '../data/seedData.js';
+import { Service, FAQ, WebsiteContent, SiteImage, PageLayout, PageSection, SeedTracker, TeamMember } from '../models/index.js';
+import { services, faqs, defaultContent, siteImages, animalWelfareDetails, teamMembers } from '../data/seedData.js';
 import { PAGE_SECTION_SEED } from '../data/pageSeed.js';
 import { BUILTIN_SECTIONS, CMS_PAGE_KEYS } from '../config/constants.js';
 import { checkDriveImage } from '../utils/driveImage.js';
@@ -128,6 +128,16 @@ export const SEED_STEPS = [
       // Only fills a record that has no detail content: anything an admin has written is kept.
       const filter = { slug: 'animal-welfare', details: mongoose.trusted({ $in: [null] }) };
       return (await Service.updateOne(filter, { $set: { details: animalWelfareDetails } })).modifiedCount;
+    },
+  },
+  {
+    version: 7,
+    name: 'team-members',
+    description: 'The leadership team shown on the Our Team page, when no team members exist yet',
+    async run() {
+      // Only into an empty collection: re-running the seed never brings back members an admin has deleted.
+      if (await TeamMember.exists({})) return 0;
+      return (await TeamMember.insertMany(teamMembers)).length;
     },
   },
 ];

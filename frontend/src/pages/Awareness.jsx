@@ -1,5 +1,6 @@
 import Seo from '../components/Seo.jsx';
 import PageHero from '../components/ui/PageHero.jsx';
+import { programmeImages, programmeSectionThumbs } from '../content/programmeImages.js';
 import ProgrammeBlock from '../components/ui/ProgrammeBlock.jsx';
 import PhotoFrame from '../components/ui/PhotoFrame.jsx';
 import CtaBand from '../components/ui/CtaBand.jsx';
@@ -9,7 +10,7 @@ export default function Awareness() {
   return (
     <>
       <Seo title="Awareness, Advocacy and Research" description="Awareness and training workshops, intergenerational engagement, senior citizens' rights and policy awareness, and research on ageing-related issues." />
-      <PageHero eyebrow="Awareness, Advocacy and Research" title={awareness.title} intro={awareness.intro} crumbs={[{ label: 'Our Services', to: '/our-services' }, { label: 'Awareness & Advocacy' }]}>
+      <PageHero eyebrow="Awareness, Advocacy and Research" title={awareness.title} intro={awareness.intro} crumbs={[{ label: 'Our Services', to: '/our-services' }, { label: 'Awareness & Advocacy' }]} image={programmeImages.awareness}>
         <nav aria-label="On this page" className="pill-nav" style={{ marginTop: '1.75rem' }}>
           {awareness.sections.map((p) => <a key={p.id} href={`#${p.id}`}>{p.title}</a>)}
         </nav>
@@ -18,7 +19,7 @@ export default function Awareness() {
       <section className="section section--white">
         <div className="container">
           {awareness.sections.map((s, i) => (
-            <ProgrammeBlock key={s.id} index={i + 1} {...s}>
+            <ProgrammeBlock key={s.id} index={i + 1} {...s} thumb={programmeSectionThumbs[s.id]} thumbLayout="stacked">
               <PhotoFrame page="awareness" section={s.id} optional ratio="16 / 10" className="photo--spaced" />
             </ProgrammeBlock>
           ))}

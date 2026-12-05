@@ -4,6 +4,7 @@ import { CONTENT_ROLES, IMAGE_PAGES, IMAGE_SECTIONS, SERVICE_IMAGE_RATIO, REMOVE
 import { env } from '../config/env.js';
 import { checkDriveImage, extractDriveFileId } from '../utils/driveImage.js';
 import { mediaUsage } from './pageController.js';
+import { teamMediaUsage } from './teamController.js';
 import { removeUploadedFile } from './mediaController.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ok } from '../utils/respond.js';
@@ -101,10 +102,10 @@ export async function updateImage(req, res) {
 export async function deleteImage(req, res) {
   const found = await SiteImage.findOne(byId(req.params.id)).select('_id').lean();
   if (!found) throw ApiError.notFound('Image not found.');
-  const used = await mediaUsage(found._id);
+  const used = [...(await mediaUsage(found._id)), ...(await teamMediaUsage(found._id))];
   if (used.length) {
     const where = used.slice(0, 3).map((u) => `“${u.title}” (${u.page})`).join(', ');
-    throw new ApiError(409, `This image is used in ${used.length} page section${used.length > 1 ? 's' : ''}: ${where}. Remove it from ${used.length > 1 ? 'those sections' : 'that section'} first.`);
+    throw new ApiError(409, `This image is used in ${used.length} place${used.length > 1 ? 's' : ''} on the website: ${where}. Remove it from ${used.length > 1 ? 'those places' : 'there'} first.`);
   }
   const image = await SiteImage.findOneAndDelete(byId(req.params.id));
   if (!image) throw ApiError.notFound('Image not found.');

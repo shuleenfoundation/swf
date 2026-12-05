@@ -34,6 +34,13 @@ export const updateAdminSchema = z
   .object({ name: personName.optional(), role: z.enum(ROLES).optional(), isActive: z.boolean().optional() })
   .refine((d) => Object.keys(d).length > 0, { error: 'Nothing to update.' });
 
+/**
+ * Update (PATCH) version of a create schema: every field optional and *without* its default, so a partial update
+ * (e.g. only `isActive` from a publish toggle) never resets the fields it leaves out.
+ */
+const partialUpdate = (schema) =>
+  z.object(Object.fromEntries(Object.entries(schema.shape).map(([k, f]) => [k, f instanceof z.ZodDefault ? f.unwrap() : f]))).partial();
+
 const activity = text(2, 300, 'Activity');
 const iconKey = z.string().trim().regex(/^[a-z0-9-]{0,40}$/, { error: 'Unknown icon.' }).default('');
 /** Optional detail-page content; null removes it (the page goes back to the standard layout). */
@@ -65,7 +72,28 @@ export const serviceSchema = z.object({
   isActive: z.boolean().default(true),
   details: serviceDetails.optional(),
 });
-export const serviceUpdateSchema = serviceSchema.partial();
+export const serviceUpdateSchema = partialUpdate(serviceSchema);
+
+// ---- Our Team page: team members and activities & events (images are Media Library ids) ----
+// Update schemas are built from the same fields *without* defaults, so a partial update (e.g. only `isActive`)
+// never resets the fields it leaves out.
+const mediaId = z.string().regex(/^[a-f0-9]{24}$/i, { error: 'Please choose an image.' });
+const optionalMediaId = z.preprocess((v) => (v === '' || v === undefined ? null : v), mediaId.nullable());
+const displayOrder = z.coerce.number().int().min(0).max(1000);
+const teamFields = { name: text(2, 100, 'Name'), role: text(2, 100, 'Designation'), image: optionalMediaId, order: displayOrder, isActive: z.boolean() };
+export const teamMemberSchema = z.object({ ...teamFields, image: teamFields.image.default(null), order: displayOrder.default(0), isActive: z.boolean().default(true) });
+export const teamMemberUpdateSchema = z.object(teamFields).partial().refine((d) => Object.keys(d).length > 0, { error: 'Nothing to update.' });
+
+const activityDate = z.preprocess(
+  (v) => (v === '' ? null : v),
+  z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: 'Use a valid date.' })
+    .refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d), { error: 'Use a valid date.' })
+    .transform((d) => new Date(`${d}T00:00:00Z`))
+    .nullable()
+);
+const activityFields = { title: text(2, 120, 'Title'), description: optionalText(1000, 'Description'), date: activityDate, image: mediaId, isActive: z.boolean() };
+export const activitySchema = z.object({ ...activityFields, description: activityFields.description.default(''), date: activityDate.default(null), isActive: z.boolean().default(true) });
+export const activityUpdateSchema = z.object(activityFields).partial().refine((d) => Object.keys(d).length > 0, { error: 'Nothing to update.' });
 
 // ---- Website images: Google Drive only (share link or file ID), normalised to an embeddable URL ----
 const driveSource = z
@@ -150,7 +178,7 @@ export const faqSchema = z.object({
   order: z.coerce.number().int().min(0).max(1000).default(0),
   isActive: z.boolean().default(true),
 });
-export const faqUpdateSchema = faqSchema.partial();
+export const faqUpdateSchema = partialUpdate(faqSchema);
 
 // ---- Website content blocks ----
 const url = z.union([z.literal(''), z.url({ protocol: /^https$/, error: 'Please enter a valid https:// URL.' }).max(500)]);

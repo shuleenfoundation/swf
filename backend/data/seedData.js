@@ -38,6 +38,19 @@ export const defaultContent = {
 
 const s = (category, order, slug, title, icon, summary, activities = []) => ({ category, order, slug, title, icon, summary, activities, isActive: true });
 
+/**
+ * Leadership team as first published on the Our Team page (photos ship with the website in frontend/public/images/Img).
+ * Ms. Dipali Mendhe's photo is the only woman's; the other three photos were matched in the order they were supplied
+ * (file timestamps) – the foundation should confirm them. Admins manage the team in Admin → Team Members.
+ */
+const teamPhoto = (time) => `/images/Img/WhatsApp Image 2026-12-04 at ${time} PM.jpeg`;
+export const teamMembers = [
+  { order: 1, name: 'Ms. Dipali Mendhe', role: 'Founder & Director', photoUrl: teamPhoto('5.08.58') },
+  { order: 2, name: 'Mr. Devraj Mishra', role: 'Founder & Director', photoUrl: teamPhoto('5.09.17') },
+  { order: 3, name: 'Mr. Dhiraj Mendhe', role: 'Managing Director', photoUrl: teamPhoto('5.09.55') },
+  { order: 4, name: 'Mr. Atul Bhosale', role: 'Member', photoUrl: teamPhoto('5.10.53') },
+].map((m) => ({ ...m, image: null, isActive: true }));
+
 /** Detail-page content of the Animal Welfare service (supplied by the foundation). */
 export const animalWelfareDetails = {
   heading: 'Compassion for Every Living Being',

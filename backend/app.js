@@ -14,7 +14,7 @@ import { notFound, errorHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import { enquiryRoutes, volunteerRoutes, donationRoutes, donationPaymentRoutes, donationSettingsPublicRoutes } from './routes/submissionRoutes.js';
-import { serviceRoutes, faqRoutes, contentRoutes, imageRoutes } from './routes/contentRoutes.js';
+import { serviceRoutes, faqRoutes, contentRoutes, imageRoutes, teamRoutes, activityRoutes } from './routes/contentRoutes.js';
 import { publicPageRoutes, cmsRoutes } from './routes/pageRoutes.js';
 import { ok } from './utils/respond.js';
 import * as constants from './config/constants.js';
@@ -96,6 +96,8 @@ export function createApp() {
   app.use('/api/donation-settings', donationSettingsPublicRoutes);
   app.use('/api/services', serviceRoutes);
   app.use('/api/faqs', faqRoutes);
+  app.use('/api/team', teamRoutes);
+  app.use('/api/activities', activityRoutes);
   app.use('/api/content', contentRoutes);
   app.use('/api/images', imageRoutes);
   app.use('/api/pages', publicPageRoutes);

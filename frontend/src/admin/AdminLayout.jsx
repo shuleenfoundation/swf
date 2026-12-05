@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
-import { LayoutDashboard, Inbox, UserCheck, HandCoins, HeartHandshake, CircleHelp, Settings, UserCog, Users, LogOut, Menu, X, ExternalLink, IndianRupee, Landmark, Image, Images, Eye } from 'lucide-react';
+import { LayoutDashboard, Inbox, UserCheck, HandCoins, HeartHandshake, CircleHelp, Settings, UserCog, Users, LogOut, Menu, X, ExternalLink, IndianRupee, Landmark, Image, Images, Eye, UsersRound, CalendarDays } from 'lucide-react';
 import Brand from '../components/ui/Logo.jsx';
 import Seo from '../components/Seo.jsx';
 import { Loading } from '../components/ui/States.jsx';
@@ -15,6 +15,8 @@ const NAV = [
     items: [
       { to: '/admin/services', label: 'Services Management', icon: HeartHandshake },
       { to: '/admin/faqs', label: 'FAQs', icon: CircleHelp },
+      { to: '/admin/team', label: 'Team Members', icon: UsersRound },
+      { to: '/admin/activities', label: 'Activities & Events', icon: CalendarDays },
       { to: '/admin/media', label: 'Media Library', icon: Images },
       { to: '/admin/images', label: 'Page Photos', icon: Image },
       { to: '/admin/content', label: 'General Website Settings', icon: Settings },

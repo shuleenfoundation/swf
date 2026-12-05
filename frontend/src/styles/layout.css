@@ -138,7 +138,8 @@
 .mobile-nav__group-btn[aria-expanded='true'] svg { transform: rotate(180deg); }
 .mobile-nav__sub { padding-left: 1rem; }
 .mobile-nav__sub a { font-size: 0.98rem; font-weight: 500; color: var(--ink-2); min-height: 48px; }
-.mobile-nav a.btn { margin-top: 1.5rem; width: 100%; justify-content: center; gap: 0.5rem; border: 1.5px solid var(--btn-bd); border-radius: var(--radius-pill); background: var(--btn-bg); color: var(--btn-fg); }
+/* The drawer's donate CTA is a <button>, so match any .btn (not only links) to keep it full width. */
+.mobile-nav .btn { margin-top: 1.5rem; width: 100%; justify-content: center; gap: 0.5rem; border: 1.5px solid var(--btn-bd); border-radius: var(--radius-pill); background: var(--btn-bg); color: var(--btn-fg); }
 @media (min-width: 1200px) { .mobile-nav { display: none; } }
 
 /* ============ Footer ============ */
