@@ -10,6 +10,7 @@ import { useSiteContent } from '../context/SiteContentContext.jsx';
 import { Loading, ErrorState } from '../components/ui/States.jsx';
 import { useFetch } from '../hooks/useFetch.js';
 import NotFound from './NotFound.jsx';
+import { serviceImages } from '../content/serviceImages.js';
 
 const CATEGORY = {
   healthcare: { label: 'Healthcare Programmes', to: '/healthcare', enquiry: 'Healthcare Support' },
@@ -38,6 +39,7 @@ export default function ServiceDetail() {
   const initiatives = d.initiatives || [];
   const help = d.help || [];
   const enquiry = `/contact-us?type=${encodeURIComponent(cat.enquiry)}#enquiry`;
+  const photo = serviceImages[s.slug]; // the same photo as this service's card on the Our Services page
 
   return (
     <>
@@ -46,6 +48,12 @@ export default function ServiceDetail() {
       <section className="section section--white">
         <div className="container split split--top">
           <div>
+            {photo && (
+              <figure className="photo service-photo">
+                <img src={photo.wide} srcSet={`${photo.wideSmall} 600w, ${photo.wide} 1000w`} sizes="(max-width: 899px) 100vw, 560px"
+                  alt={photo.alt} width="1000" height="625" decoding="async" fetchPriority="high" />
+              </figure>
+            )}
             <span className="icon-badge"><Icon name={s.icon} /></span>
             {intro ? intro.map((p, i) => <p key={p} className={i === 0 ? 'lead' : 'muted'}>{p}</p>) : <p className="lead">{s.summary}</p>}
             {!initiatives.length && s.activities?.length > 0 && <ul className="check-list" style={{ marginTop: '1.5rem' }}>{s.activities.map((a) => <li key={a}>{a}</li>)}</ul>}

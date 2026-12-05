@@ -18,9 +18,9 @@ const { default: request } = await import('supertest');
 const { default: mongoose } = await import('mongoose');
 const { connectDB, disconnectDB } = await import('../config/db.js');
 const { createApp } = await import('../app.js');
-const { Admin, Service, FAQ, SiteImage, PageSection, PageLayout, SeedTracker, WebsiteContent } = await import('../models/index.js');
+const { Admin, Service, FAQ, SiteImage, PageSection, PageLayout, SeedTracker, WebsiteContent, TeamMember, Activity } = await import('../models/index.js');
 const { runSeeder, SEED_STEPS, SEED_VERSION } = await import('../services/seeder.js');
-const { services, faqs, siteImages } = await import('../data/seedData.js');
+const { services, faqs, siteImages, teamMembers } = await import('../data/seedData.js');
 
 const app = createApp();
 const PASSWORD = 'Sup3rSecurePass';
@@ -588,6 +588,19 @@ describe('content management', () => {
     await request(app).patch('/api/services/mobility-aids').set('Cookie', editorCookie).send({ isActive: true });
   });
 
+  test('hiding/publishing a service or FAQ (partial update) keeps every other field', async () => {
+    const before = (await request(app).get('/api/services/physiocare')).body.data;
+    let res = await request(app).patch('/api/services/physiocare').set('Cookie', editorCookie).send({ isActive: false });
+    assert.equal(res.status, 200);
+    assert.deepEqual([res.body.data.activities, res.body.data.icon, res.body.data.order, res.body.data.summary], [before.activities, before.icon, before.order, before.summary]);
+    res = await request(app).patch('/api/services/physiocare').set('Cookie', editorCookie).send({ isActive: true });
+    assert.deepEqual(res.body.data.activities, before.activities);
+    const faq = (await request(app).post('/api/faqs').set('Cookie', editorCookie).send({ question: 'Is the order kept?', answer: 'It should be kept.', order: 7 })).body.data;
+    res = await request(app).patch(`/api/faqs/${faq._id}`).set('Cookie', editorCookie).send({ isActive: false });
+    assert.equal(res.body.data.order, 7);
+    await request(app).delete(`/api/faqs/${faq._id}`).set('Cookie', editorCookie);
+  });
+
   test('service detail-page content can be edited, is validated, and can be removed', async () => {
     const url = '/api/services/palliative-care';
     const details = { heading: 'Comfort and Dignity', intro: ['First paragraph.', 'Second paragraph.'], initiatives: [{ title: 'Home visits', text: 'Regular visits.', icon: 'home' }], help: ['Volunteer with us.'], closingTitle: 'Thank you', closingText: '', tagline: '' };
@@ -954,7 +967,7 @@ describe('page builder & media library', () => {
   test('images used by a section cannot be deleted; editors cannot delete sections', async () => {
     const del = await request(app).delete(`/api/images/${mediaId}`).set('Cookie', admin);
     assert.equal(del.status, 409);
-    assert.match(del.body.error.message, /used in 1 page section/);
+    assert.match(del.body.error.message, /used in 1 place on the website/);
     assert.equal((await request(app).delete(`/api/cms/sections/${sectionId}`).set('Cookie', editor)).status, 403);
     assert.equal((await request(app).delete(`/api/cms/sections/${sectionId}`).set('Cookie', admin)).status, 200);
     assert.equal((await pub('services')).some((e) => e.kind === 'section'), false, 'deleted section still live');
@@ -1023,6 +1036,7 @@ describe('database seeder (first deployment)', () => {
     assert.equal(r.version, SEED_VERSION);
     const after = await counts();
     assert.equal(after.layouts, 5);
+    assert.deepEqual((await TeamMember.find().sort({ order: 1 }).lean()).map((m) => [m.name, m.role]), teamMembers.map((m) => [m.name, m.role]), 'existing team kept as published');
     assert.equal(after.builtins, 27);
     for (const k of ['services', 'faqs', 'images']) assert.equal(after[k], before[k], `${k} duplicated`);
     const t = await SeedTracker.findOne({ key: 'website' }).lean();
@@ -1157,8 +1171,110 @@ describe('database seeder (first deployment)', () => {
     const r = await runSeeder({ log: quiet });
     assert.equal(r.status, 'completed');
     const t = await SeedTracker.findOne({ key: 'website' }).lean();
-    assert.deepEqual(t.steps.slice(-4).map((x) => x.name), ['image-display', 'image-details', 'animal-welfare-service', 'animal-welfare-details']);
+    assert.deepEqual(t.steps.slice(-5).map((x) => x.name), ['image-display', 'image-details', 'animal-welfare-service', 'animal-welfare-details', 'team-members']);
     const about = await PageLayout.findOne({ page: 'about' }).lean();
     assert.equal(about.published.find((e) => e.key === 'cta').visible, false, 'admin layout overwritten');
+  });
+});
+
+describe('Our Team page: team members and activities & events', () => {
+  const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082', 'hex');
+  let editor, admin, photoId, photoUrl, memberId, activityId;
+  const quiet = { info() {}, warn() {}, error() {} };
+
+  before(async () => {
+    await Admin.create({ name: 'Team Editor', email: 'team@test.local', password: PASSWORD, role: 'editor' });
+    await Admin.create({ name: 'Team Admin', email: 'team-admin@test.local', password: PASSWORD, role: 'admin' });
+    editor = await login('team@test.local');
+    admin = await login('team-admin@test.local');
+    const up = await request(app).post('/api/cms/media/upload?folder=Team&alt=Portrait').set('Cookie', editor).set('Content-Type', 'image/png').set('X-File-Name', 'new-member.png').send(PNG);
+    assert.equal(up.status, 201, JSON.stringify(up.body));
+    photoId = up.body.data._id; photoUrl = up.body.data.url;
+  });
+  after(() => nodeFs.rmSync(process.env.UPLOAD_DIR, { recursive: true, force: true }));
+
+  test('the seeded team is served publicly in order, with the photos shipped with the website', async () => {
+    const res = await request(app).get('/api/team');
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.data.map((m) => m.name), ['Ms. Dipali Mendhe', 'Mr. Devraj Mishra', 'Mr. Dhiraj Mendhe', 'Mr. Atul Bhosale']);
+    assert.match(res.body.data[0].photoUrl, /^\/images\/Img\/.+\.jpeg$/);
+    assert.equal(res.body.data[0].image, null);
+    assert.equal(await runSeeder({ all: true, log: quiet }).then(() => TeamMember.countDocuments()), 4, 're-seeding does not duplicate');
+  });
+
+  test('managing the team and activities requires a signed-in content role', async () => {
+    assert.equal((await request(app).post('/api/team').send({ name: 'Someone', role: 'Member' })).status, 401);
+    assert.equal((await request(app).post('/api/activities').send({ title: 'Camp', image: photoId })).status, 401);
+    const id = (await TeamMember.findOne().lean())._id;
+    assert.equal((await request(app).patch(`/api/team/${id}`).send({ name: 'Hacked' })).status, 401);
+    assert.equal((await request(app).delete(`/api/team/${id}`)).status, 401);
+  });
+
+  test('team members: add with an uploaded photo, validation, edit without losing fields, hide and delete', async () => {
+    const bad = [{ role: 'Member' }, { name: 'A', role: 'Member' }, { name: 'Valid Name', role: '' }, { name: 'Valid Name', role: 'Member', image: 'not-an-id' }, { name: 'Valid Name', role: 'Member', image: '0123456789abcdef01234567' }];
+    for (const body of bad) assert.equal((await request(app).post('/api/team').set('Cookie', editor).send(body)).status, 400, JSON.stringify(body));
+    let res = await request(app).post('/api/team').set('Cookie', editor).send({ name: 'Ms. New <b>Member</b>', role: 'Volunteer Coordinator', image: photoId, order: 5 });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    memberId = res.body.data._id;
+    assert.equal(res.body.data.name, 'Ms. New Member', 'tags stripped');
+    let pub = (await request(app).get('/api/team')).body.data;
+    assert.equal(pub.at(-1).name, 'Ms. New Member');
+    assert.equal(pub.at(-1).image.url, photoUrl);
+    assert.equal(pub.at(-1).image.alt, 'Portrait');
+    // A partial update changes only what was sent.
+    res = await request(app).patch(`/api/team/${memberId}`).set('Cookie', editor).send({ role: 'Trustee' });
+    assert.equal(res.status, 200);
+    assert.deepEqual([res.body.data.name, res.body.data.role, res.body.data.imageId, res.body.data.order, res.body.data.isActive], ['Ms. New Member', 'Trustee', photoId, 5, true]);
+    res = await request(app).patch(`/api/team/${memberId}`).set('Cookie', editor).send({ isActive: false });
+    assert.equal(res.body.data.role, 'Trustee');
+    pub = (await request(app).get('/api/team')).body.data;
+    assert.ok(!pub.some((m) => m._id === memberId), 'hidden member still public');
+    const all = (await request(app).get('/api/team?includeInactive=true').set('Cookie', editor)).body.data;
+    assert.ok(all.some((m) => m._id === memberId));
+    assert.equal((await request(app).get('/api/team?includeInactive=true')).body.data.length, 4, 'anonymous cannot list hidden members');
+    // An existing (seeded) member can be given a Media Library photo instead of the bundled one.
+    const seeded = (await TeamMember.findOne({ name: 'Mr. Atul Bhosale' }).lean())._id;
+    res = await request(app).patch(`/api/team/${seeded}`).set('Cookie', editor).send({ image: photoId });
+    assert.equal(res.body.data.image.url, photoUrl);
+    res = await request(app).patch(`/api/team/${seeded}`).set('Cookie', editor).send({ image: null });
+    assert.equal(res.body.data.image, null);
+    assert.match(res.body.data.photoUrl, /^\/images\//, 'bundled photo kept as fallback');
+  });
+
+  test('activities: add, validate, newest date first, edit, hide', async () => {
+    const bad = [{ title: 'No image' }, { title: 'X', image: photoId }, { title: 'Bad date', image: photoId, date: '2026-02-30' }, { title: 'Bad date', image: photoId, date: '05/12/2026' }, { title: 'Missing image', image: '0123456789abcdef01234567' }];
+    for (const body of bad) assert.equal((await request(app).post('/api/activities').set('Cookie', editor).send(body)).status, 400, JSON.stringify(body));
+    let res = await request(app).post('/api/activities').set('Cookie', editor).send({ title: 'Blanket distribution drive', description: 'Winter blankets for elderly farm workers.', date: '2026-11-29', image: photoId });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    activityId = res.body.data._id;
+    assert.equal(res.body.data.date, '2026-11-29T00:00:00.000Z');
+    await request(app).post('/api/activities').set('Cookie', editor).send({ title: 'Health awareness session', date: '2026-12-03', image: photoId });
+    await request(app).post('/api/activities').set('Cookie', editor).send({ title: 'Undated community visit', image: photoId });
+    let pub = (await request(app).get('/api/activities')).body.data;
+    assert.deepEqual(pub.map((a) => a.title), ['Health awareness session', 'Blanket distribution drive', 'Undated community visit']);
+    assert.equal(pub[1].image.url, photoUrl);
+    res = await request(app).patch(`/api/activities/${activityId}`).set('Cookie', editor).send({ description: 'Updated details.' });
+    assert.deepEqual([res.body.data.title, res.body.data.description, res.body.data.date, res.body.data.imageId], ['Blanket distribution drive', 'Updated details.', '2026-11-29T00:00:00.000Z', photoId]);
+    res = await request(app).patch(`/api/activities/${activityId}`).set('Cookie', editor).send({ date: '' });
+    assert.equal(res.body.data.date, null, 'date can be cleared');
+    assert.equal((await request(app).patch(`/api/activities/${activityId}`).set('Cookie', editor).send({ image: null })).status, 400, 'image stays required');
+    await request(app).patch(`/api/activities/${activityId}`).set('Cookie', editor).send({ isActive: false });
+    pub = (await request(app).get('/api/activities')).body.data;
+    assert.ok(!pub.some((a) => a._id === activityId));
+  });
+
+  test('a photo used by a team member or activity cannot be deleted; deleting the records keeps the photo', async () => {
+    let del = await request(app).delete(`/api/images/${photoId}`).set('Cookie', admin);
+    assert.equal(del.status, 409);
+    assert.match(del.body.error.message, /used in 4 places on the website/);
+    assert.equal((await request(app).delete(`/api/team/${memberId}`).set('Cookie', editor)).status, 200);
+    assert.equal((await request(app).delete(`/api/team/${memberId}`).set('Cookie', editor)).status, 404);
+    assert.equal((await request(app).delete('/api/team/not-an-id').set('Cookie', editor)).status, 404);
+    for (const a of await Activity.find().lean()) assert.equal((await request(app).delete(`/api/activities/${a._id}`).set('Cookie', editor)).status, 200);
+    assert.deepEqual((await request(app).get('/api/activities')).body.data, []);
+    assert.equal((await request(app).get(photoUrl)).status, 200, 'photo file kept');
+    del = await request(app).delete(`/api/images/${photoId}`).set('Cookie', admin);
+    assert.equal(del.status, 200, JSON.stringify(del.body));
+    assert.equal(await TeamMember.countDocuments(), 4, 'other members untouched');
   });
 });

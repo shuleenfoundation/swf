@@ -12,3 +12,5 @@ export { SiteImage } from './SiteImage.js';
 export { PageSection } from './PageSection.js';
 export { PageLayout } from './PageLayout.js';
 export { SeedTracker } from './SeedTracker.js';
+export { TeamMember } from './TeamMember.js';
+export { Activity } from './Activity.js';

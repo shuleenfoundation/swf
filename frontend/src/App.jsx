@@ -30,6 +30,8 @@ const ServicesAdmin = lazy(() => import('./admin/pages/ServicesAdmin.jsx'));
 const ImagesAdmin = lazy(() => import('./admin/pages/ImagesAdmin.jsx'));
 const MediaLibrary = lazy(() => import('./admin/pages/MediaLibrary.jsx'));
 const FaqsAdmin = lazy(() => import('./admin/pages/FaqsAdmin.jsx'));
+const TeamAdmin = lazy(() => import('./admin/pages/TeamAdmin.jsx'));
+const ActivitiesAdmin = lazy(() => import('./admin/pages/ActivitiesAdmin.jsx'));
 const ContentAdmin = lazy(() => import('./admin/pages/ContentAdmin.jsx'));
 const Profile = lazy(() => import('./admin/pages/Profile.jsx'));
 const Users = lazy(() => import('./admin/pages/Users.jsx'));
@@ -94,6 +96,8 @@ export default function App() {
           <Route path="images" element={<ImagesAdmin />} />
           <Route path="media" element={<MediaLibrary />} />
           <Route path="faqs" element={<FaqsAdmin />} />
+          <Route path="team" element={<TeamAdmin />} />
+          <Route path="activities" element={<ActivitiesAdmin />} />
           <Route path="content" element={<ContentAdmin />} />
           <Route path="users" element={guard(<Users />, ['superadmin'])} />
           <Route path="profile" element={<Profile />} />

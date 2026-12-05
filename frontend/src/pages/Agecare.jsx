@@ -1,5 +1,6 @@
 import Seo from '../components/Seo.jsx';
 import PageHero from '../components/ui/PageHero.jsx';
+import { programmeImages } from '../content/programmeImages.js';
 import ProgrammeBlock from '../components/ui/ProgrammeBlock.jsx';
 import PhotoFrame from '../components/ui/PhotoFrame.jsx';
 import Icon from '../components/ui/Icon.jsx';
@@ -12,7 +13,7 @@ export default function Agecare() {
   return (
     <>
       <Seo title="Agecare, Livelihoods and Community Resilience" description="Senior care and residential support, active ageing, elder self-help groups, financial and digital empowerment, and disaster management for older people." />
-      <PageHero eyebrow="Agecare, Livelihoods and Community Resilience" title={agecare.title} intro={agecare.intro} crumbs={[{ label: 'Our Services', to: '/our-services' }, { label: 'Agecare & Livelihoods' }]}>
+      <PageHero eyebrow="Agecare, Livelihoods and Community Resilience" title={agecare.title} intro={agecare.intro} crumbs={[{ label: 'Our Services', to: '/our-services' }, { label: 'Agecare & Livelihoods' }]} image={programmeImages.agecare}>
         <nav aria-label="On this page" className="pill-nav" style={{ marginTop: '1.75rem' }}>
           {toc.map((p) => <a key={p.id} href={`#${p.id}`}>{p.title}</a>)}
         </nav>

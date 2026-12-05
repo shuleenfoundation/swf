@@ -7,6 +7,7 @@ import CtaBand from '../components/ui/CtaBand.jsx';
 import { SkeletonGrid, ErrorState, EmptyState } from '../components/ui/States.jsx';
 import { useFetch } from '../hooks/useFetch.js';
 import { programmeCategories } from '../content/pages.js';
+import { serviceImages } from '../content/serviceImages.js';
 import PageBuilder from '../components/cms/PageBuilder.jsx';
 
 const categoryPage = { healthcare: '/healthcare', agecare: '/agecare', livelihoods: '/agecare#livelihoods', awareness: '/awareness-advocacy', animals: '/our-services/animal-welfare' };
@@ -52,8 +53,17 @@ export default function Services() {
                         <div className="grid grid-3">
                           {items.map((s) => (
                             <article key={s._id} id={s.slug} className="card card--hover" style={{ display: 'flex', flexDirection: 'column' }}>
-                              <span className="icon-badge"><Icon name={s.icon} /></span>
-                              <h3><Link to={`/our-services/${s.slug}`} style={{ color: 'inherit', textDecoration: 'none' }}>{s.title}</Link></h3>
+                              {serviceImages[s.slug] ? (
+                                <div className="service-card__head">
+                                  <img className="service-card__thumb" src={serviceImages[s.slug].src} alt={serviceImages[s.slug].alt} width="80" height="80" loading="lazy" decoding="async" />
+                                  <h3><Link to={`/our-services/${s.slug}`} style={{ color: 'inherit', textDecoration: 'none' }}>{s.title}</Link></h3>
+                                </div>
+                              ) : (
+                                <>
+                                  <span className="icon-badge"><Icon name={s.icon} /></span>
+                                  <h3><Link to={`/our-services/${s.slug}`} style={{ color: 'inherit', textDecoration: 'none' }}>{s.title}</Link></h3>
+                                </>
+                              )}
                               <p className="muted">{s.summary}</p>
                               {s.activities?.length > 0 && (
                                 <ul className="dot-list" style={{ marginBottom: '1rem' }}>
