@@ -35,6 +35,24 @@ export const updateAdminSchema = z
   .refine((d) => Object.keys(d).length > 0, { error: 'Nothing to update.' });
 
 const activity = text(2, 300, 'Activity');
+const iconKey = z.string().trim().regex(/^[a-z0-9-]{0,40}$/, { error: 'Unknown icon.' }).default('');
+/** Optional detail-page content; null removes it (the page goes back to the standard layout). */
+const serviceDetails = z
+  .object({
+    heading: optionalText(160, 'Page heading').default(''),
+    intro: z.array(text(2, 1200, 'Introduction paragraph')).max(6, { error: 'At most 6 introduction paragraphs.' }).default([]),
+    initiativesTitle: optionalText(120, 'Initiatives heading').default(''),
+    initiatives: z
+      .array(z.object({ icon: iconKey, title: text(2, 120, 'Initiative title'), text: optionalText(600, 'Initiative description').default('') }))
+      .max(12, { error: 'At most 12 initiatives.' })
+      .default([]),
+    helpTitle: optionalText(120, '"How you can help" heading').default(''),
+    help: z.array(text(2, 300, 'Way to help')).max(12, { error: 'At most 12 ways to help.' }).default([]),
+    closingTitle: optionalText(160, 'Closing heading').default(''),
+    closingText: optionalText(600, 'Closing message').default(''),
+    tagline: optionalText(120, 'Tagline').default(''),
+  })
+  .nullable();
 
 export const serviceSchema = z.object({
   slug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,80}$/, { error: 'Slug may only contain lowercase letters, numbers and hyphens.' }),
@@ -45,6 +63,7 @@ export const serviceSchema = z.object({
   icon: z.string().trim().regex(/^[a-z0-9-]{1,40}$/).default('heart-handshake'),
   order: z.coerce.number().int().min(0).max(1000).default(0),
   isActive: z.boolean().default(true),
+  details: serviceDetails.optional(),
 });
 export const serviceUpdateSchema = serviceSchema.partial();
 

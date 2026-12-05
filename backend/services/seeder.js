@@ -10,7 +10,7 @@
 import os from 'node:os';
 import mongoose from 'mongoose';
 import { Service, FAQ, WebsiteContent, SiteImage, PageLayout, PageSection, SeedTracker } from '../models/index.js';
-import { services, faqs, defaultContent, siteImages } from '../data/seedData.js';
+import { services, faqs, defaultContent, siteImages, animalWelfareDetails } from '../data/seedData.js';
 import { PAGE_SECTION_SEED } from '../data/pageSeed.js';
 import { BUILTIN_SECTIONS, CMS_PAGE_KEYS } from '../config/constants.js';
 import { checkDriveImage } from '../utils/driveImage.js';
@@ -108,6 +108,26 @@ export const SEED_STEPS = [
         if (img.order) n += (await SiteImage.updateOne({ driveFileId: img.driveFileId, page: img.page, section: img.section, order: 0, updatedBy: mongoose.trusted({ $exists: false }) }, { $set: { order: img.order } })).modifiedCount;
       }
       return n;
+    },
+  },
+  {
+    version: 5,
+    name: 'animal-welfare-service',
+    description: 'The Animal Welfare service (added to databases seeded before it existed)',
+    async run() {
+      // Only this service: re-running the full service list would bring back services an admin has deleted.
+      const s = services.find((x) => x.slug === 'animal-welfare');
+      return insertMissing(Service, { slug: s.slug }, s);
+    },
+  },
+  {
+    version: 6,
+    name: 'animal-welfare-details',
+    description: 'Detail-page content (initiatives, ways to help, closing message) for the Animal Welfare service, where it has none yet',
+    async run() {
+      // Only fills a record that has no detail content: anything an admin has written is kept.
+      const filter = { slug: 'animal-welfare', details: mongoose.trusted({ $in: [null] }) };
+      return (await Service.updateOne(filter, { $set: { details: animalWelfareDetails } })).modifiedCount;
     },
   },
 ];

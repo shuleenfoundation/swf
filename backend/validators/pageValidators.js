@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CMS_PAGE_KEYS, SECTION_LAYOUT_KEYS, MEDIA_FOLDER_MAX, BUILTIN_SECTIONS } from '../config/constants.js';
+import { ADMIN_CMS_PAGE_KEYS, SECTION_LAYOUT_KEYS, MEDIA_FOLDER_MAX, BUILTIN_SECTIONS } from '../config/constants.js';
 import { optionalText } from './common.js';
 
 const objectId = z.string().regex(/^[a-f0-9]{24}$/i, { error: 'Invalid reference.' });
@@ -56,7 +56,7 @@ export const sectionContentSchema = z
     if (c.layout === 'gallery' && !c.images.length) ctx.addIssue({ code: 'custom', path: ['images'], message: 'Choose at least one image for the gallery.' });
   });
 
-export const createSectionSchema = z.object({ page: z.enum(CMS_PAGE_KEYS, { error: 'Unknown page.' }), content: sectionContentSchema });
+export const createSectionSchema = z.object({ page: z.enum(ADMIN_CMS_PAGE_KEYS, { error: 'Unknown page.' }), content: sectionContentSchema });
 export const updateSectionSchema = z.object({ content: sectionContentSchema });
 
 export const layoutSchema = z.object({

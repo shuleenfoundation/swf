@@ -10,12 +10,51 @@ import { AField, aProps } from '../components/FormBits.jsx';
 import { ServerError } from '../../components/forms/FormStatus.jsx';
 import { useAdminMeta } from '../components/AdminMeta.jsx';
 
+// Optional detail-page content <-> editable text (initiatives: one per line as "Title | Description | icon").
+const detailsToForm = (d = {}) => ({
+  dHeading: d.heading || '',
+  dIntro: (d.intro || []).join('\n\n'),
+  dInitiativesTitle: d.initiativesTitle || '',
+  dInitiatives: (d.initiatives || []).map((i) => [i.title, i.text, i.icon].filter((x, n) => x || n < 2).join(' | ').replace(/ \| $/, '')).join('\n'),
+  dHelpTitle: d.helpTitle || '',
+  dHelp: (d.help || []).join('\n'),
+  dClosingTitle: d.closingTitle || '',
+  dClosingText: d.closingText || '',
+  dTagline: d.tagline || '',
+});
+const lines = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
+function formToDetails(v) {
+  const details = {
+    heading: v.dHeading.trim(),
+    intro: v.dIntro.split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean),
+    initiativesTitle: v.dInitiativesTitle.trim(),
+    initiatives: lines(v.dInitiatives).map((l) => {
+      const [title = '', text = '', icon = ''] = l.split('|').map((x) => x.trim());
+      return { title, text, icon };
+    }),
+    helpTitle: v.dHelpTitle.trim(),
+    help: lines(v.dHelp),
+    closingTitle: v.dClosingTitle.trim(),
+    closingText: v.dClosingText.trim(),
+    tagline: v.dTagline.trim(),
+  };
+  const empty = Object.values(details).every((x) => (Array.isArray(x) ? !x.length : !x));
+  return empty ? null : details;
+}
+
 const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-').slice(0, 80);
 
 function ServiceForm({ initial, categories, onClose, onSaved }) {
   const isNew = !initial._id;
-  const [v, setV] = useState({ ...initial, activitiesText: (initial.activities || []).join('\n') });
-  const [errors, setErrors] = useState({});
+  const [v, setV] = useState({ ...initial, activitiesText: (initial.activities || []).join('\n'), ...detailsToForm(initial.details || {}) });
+  const [fieldErrors, setErrors] = useState({});
+  // Errors inside the detail lists (e.g. "details.initiatives.2.title") are shown on the list's field.
+  const errors = { ...fieldErrors };
+  for (const [k, msg] of Object.entries(fieldErrors)) {
+    const m = k.match(/^details\.(\w)(\w*)/);
+    const key = m && `d${m[1].toUpperCase()}${m[2]}`; // details.helpTitle -> dHelpTitle (the form field)
+    if (key && !errors[key]) errors[key] = msg;
+  }
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k, val) => setV((s) => ({ ...s, [k]: val, ...(k === 'title' && isNew && !s.slugTouched ? { slug: slugify(val) } : {}), ...(k === 'slug' ? { slugTouched: true } : {}) }));
@@ -29,6 +68,8 @@ function ServiceForm({ initial, categories, onClose, onSaved }) {
       order: Number(v.order) || 0, isActive: v.isActive,
       activities: v.activitiesText.split('\n').map((x) => x.trim()).filter(Boolean),
     };
+    const details = formToDetails(v);
+    if (details || initial.details) body.details = details; // null removes previously saved detail content
     try {
       const res = isNew ? await api.post('/services', body) : await api.patch(`/services/${initial._id}`, body);
       onSaved(res.message);
@@ -63,6 +104,21 @@ function ServiceForm({ initial, categories, onClose, onSaved }) {
           </AField>
           <AField label="Display order" name="order" errors={errors}><input className="input" type="number" min={0} max={1000} {...aProps('order', v.order, set, errors)} /></AField>
         </div>
+        <fieldset className="pb-fieldset">
+          <legend>Detail page content (optional)</legend>
+          <p className="hint" style={{ marginTop: 0 }}>Extra sections for this service&apos;s own page. Leave empty to show the standard summary and activities.</p>
+          <AField label="Page heading" name="dHeading" errors={errors} hint="Shown instead of the title at the top of the page."><input className="input" {...aProps('dHeading', v.dHeading, set, errors)} maxLength={160} /></AField>
+          <AField label="Introduction" name="dIntro" errors={errors} hint="Separate paragraphs with an empty line. Replaces the summary on the service page."><textarea className="textarea" {...aProps('dIntro', v.dIntro, set, errors)} /></AField>
+          <AField label="Initiatives heading" name="dInitiativesTitle" errors={errors}><input className="input" {...aProps('dInitiativesTitle', v.dInitiativesTitle, set, errors)} maxLength={120} placeholder="Our Initiatives" /></AField>
+          <AField label="Initiatives (one per line)" name="dInitiatives" errors={errors} hint="Title | Description | icon (optional, from the icon list above). Replaces the activities list on the service page."><textarea className="textarea" style={{ minHeight: 140 }} {...aProps('dInitiatives', v.dInitiatives, set, errors)} /></AField>
+          <AField label="“How you can help” heading" name="dHelpTitle" errors={errors}><input className="input" {...aProps('dHelpTitle', v.dHelpTitle, set, errors)} maxLength={120} placeholder="How You Can Help" /></AField>
+          <AField label="Ways to help (one per line)" name="dHelp" errors={errors}><textarea className="textarea" {...aProps('dHelp', v.dHelp, set, errors)} /></AField>
+          <div className="form-row form-row--2">
+            <AField label="Closing heading" name="dClosingTitle" errors={errors}><input className="input" {...aProps('dClosingTitle', v.dClosingTitle, set, errors)} maxLength={160} /></AField>
+            <AField label="Tagline" name="dTagline" errors={errors} hint="Shown under the foundation name."><input className="input" {...aProps('dTagline', v.dTagline, set, errors)} maxLength={120} /></AField>
+          </div>
+          <AField label="Closing message" name="dClosingText" errors={errors}><textarea className="textarea" style={{ minHeight: 70 }} {...aProps('dClosingText', v.dClosingText, set, errors)} maxLength={600} /></AField>
+        </fieldset>
         <label className="switch"><input type="checkbox" checked={v.isActive} onChange={(e) => set('isActive', e.target.checked)} /> Published (visible on the website)</label>
       </form>
     </Modal>

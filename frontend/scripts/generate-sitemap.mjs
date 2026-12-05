@@ -16,6 +16,7 @@ const site = (process.env.VITE_SITE_URL || readEnv(path.join(root, '.env')).VITE
 const routes = [
   ['/', '1.0', 'monthly'],
   ['/about-us', '0.9', 'monthly'],
+  ['/our-team', '0.7', 'monthly'],
   ['/our-services', '0.9', 'monthly'],
   ['/healthcare', '0.8', 'monthly'],
   ['/agecare', '0.8', 'monthly'],
@@ -32,6 +33,7 @@ const serviceSlugs = [
   'senior-care-homes', 'elder-helpline', 'active-ageing-centres', 'physiocare', 'caregiving-support', 'mobility-aids', 'support-a-senior-citizen', 'elder-help-desk',
   'elder-self-help-groups', 'disaster-management',
   'awareness-and-training-workshops', 'intergenerational-engagement', 'policy-advocacy', 'research-and-knowledge-development',
+  'animal-welfare',
 ];
 for (const s of serviceSlugs) routes.push([`/our-services/${s}`, '0.6', 'yearly']);
 

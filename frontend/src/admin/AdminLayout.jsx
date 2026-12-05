@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
-import { LayoutDashboard, Inbox, UserCheck, HandCoins, HeartHandshake, CircleHelp, Settings, UserCog, Users, LogOut, Menu, X, ExternalLink, IndianRupee, Landmark, Image, Home, Info, HandHeart, Mail, Images, Eye } from 'lucide-react';
+import { LayoutDashboard, Inbox, UserCheck, HandCoins, HeartHandshake, CircleHelp, Settings, UserCog, Users, LogOut, Menu, X, ExternalLink, IndianRupee, Landmark, Image, Images, Eye } from 'lucide-react';
 import Brand from '../components/ui/Logo.jsx';
 import Seo from '../components/Seo.jsx';
 import { Loading } from '../components/ui/States.jsx';
@@ -13,16 +13,12 @@ const NAV = [
   {
     group: 'Website',
     items: [
-      { to: '/admin/pages/home', label: 'Home Page', icon: Home },
-      { to: '/admin/pages/about', label: 'About Page', icon: Info },
-      { to: '/admin/pages/get-involved', label: 'Get Involved', icon: HandHeart },
-      { to: '/admin/pages/contact', label: 'Contact Page', icon: Mail },
       { to: '/admin/services', label: 'Services Management', icon: HeartHandshake },
       { to: '/admin/faqs', label: 'FAQs', icon: CircleHelp },
       { to: '/admin/media', label: 'Media Library', icon: Images },
       { to: '/admin/images', label: 'Page Photos', icon: Image },
       { to: '/admin/content', label: 'General Website Settings', icon: Settings },
-      { href: '/?preview=draft', label: 'Preview Website', icon: Eye },
+      { href: '/our-services?preview=draft', label: 'Preview Website', icon: Eye },
     ],
   },
   {
